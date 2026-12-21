@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Πρόγραμμα Υπηρεσιών</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<style>
+:root{
+  --purple:#7c3aed; --purple-l:#a855f7;
+  --blue:#3b82f6;   --blue-l:#60a5fa;
+  --green:#10b981;  --green-l:#34d399;
+  --yellow:#f59e0b; --yellow-l:#fbbf24;
+  --red:#ef4444;    --red-d:#b91c1c;
+  --orange:#f97316;
+  --teal:#14b8a6;
+  --indigo:#6366f1;
+  --ink:#1e293b; --ink-2:#475569;
+  --border:rgba(148,163,184,0.18);
+  --shadow-lg:0 20px 50px rgba(2,6,23,0.45);
+  --shadow-md:0 10px 30px rgba(2,6,23,0.30);
+  --radius:16px;
+  --grad-purple:linear-gradient(135deg,#7c3aed 0%,#a855f7 60%,#ec4899 100%);
+  --grad-blue:linear-gradient(135deg,#2563eb 0%,#3b82f6 55%,#60a5fa 100%);
+  --grad-green:linear-gradient(135deg,#059669 0%,#10b981 55%,#34d399 100%);
+  --grad-yellow:linear-gradient(135deg,#d97706 0%,#f59e0b 55%,#fbbf24 100%);
+  --grad-red:linear-gradient(135deg,#b91c1c 0%,#ef4444 55%,#f87171 100%);
+  --grad-orange:linear-gradient(135deg,#c2410c 0%,#f97316 55%,#fb923c 100%);
+  --grad-teal:linear-gradient(135deg,#0d9488 0%,#14b8a6 55%,#5eead4 100%);
+  --grad-indigo:linear-gradient(135deg,#4338ca 0%,#6366f1 55%,#818cf8 100%);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
+  background:radial-gradient(1200px 600px at 10% -10%, rgba(168,85,247,0.35), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(59,130,246,0.35), transparent 60%),
+    radial-gradient(700px 400px at 50% 120%, rgba(16,185,129,0.25), transparent 60%),
+    linear-gradient(135deg,#0f172a 0%,#1e1b4b 45%,#312e81 100%);
+  background-attachment:fixed;-webkit-font-smoothing:antialiased;}
+.layout{display:grid;grid-template-columns:460px 1fr;height:100vh;gap:0}
+.sidebar{overflow-y:auto;padding:18px;background:linear-gradient(180deg, rgba(15,23,42,0.85) 0%, rgba(30,27,75,0.75) 100%);border-right:1px solid var(--border);backdrop-filter:blur(14px);color:#e2e8f0;}
+.main{overflow:auto;padding:20px}
+.app-title{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;margin:0 0 16px;}
+.app-title .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--grad-purple);box-shadow:0 8px 20px rgba(168,85,247,0.45);font-size:20px;animation:float 3.2s ease-in-out infinite;}
+.app-title span{background:linear-gradient(90deg,#a855f7,#60a5fa,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+h2.sec{font-size:13px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:#c4b5fd;margin:18px 0 10px;display:flex;align-items:center;gap:8px;}
+h2.sec::before{content:"";width:6px;height:16px;border-radius:3px;background:var(--grad-purple)}
+h2.sec .count{margin-left:auto;font-size:11px;color:#94a3b8;background:rgba(0,0,0,0.3);padding:2px 8px;border-radius:999px;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:none;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;color:#fff;font-family:inherit;transition:transform .15s, box-shadow .2s, filter .2s;position:relative;overflow:hidden;}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,0.25),transparent 45%);pointer-events:none;}
+.btn-purple{background:var(--grad-purple);box-shadow:0 6px 18px rgba(124,58,237,0.45)}
+.btn-blue{background:var(--grad-blue);box-shadow:0 6px 18px rgba(59,130,246,0.45)}
+.btn-green{background:var(--grad-green);box-shadow:0 6px 18px rgba(16,185,129,0.45)}
+.btn-yellow{background:var(--grad-yellow);box-shadow:0 6px 18px rgba(245,158,11,0.45);color:#1f1300}
+.btn-red{background:var(--grad-red);box-shadow:0 6px 18px rgba(239,68,68,0.45)}
+.btn-orange{background:var(--grad-orange);box-shadow:0 6px 18px rgba(249,115,22,0.45)}
+.btn-teal{background:var(--grad-teal);box-shadow:0 6px 18px rgba(20,184,166,0.45)}
+.btn-indigo{background:var(--grad-indigo);box-shadow:0 6px 18px rgba(99,102,241,0.45)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn-block{width:100%;justify-content:center}
+.btn-ghost{background:rgba(255,255,255,0.08);border:1px solid var(--border);color:#e2e8f0}
+.btn-ghost:hover{background:rgba(255,255,255,0.15)}
+
+.import-card{background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;transition:all .2s;}
+.import-card:hover{border-color:rgba(168,85,247,0.6);background:rgba(255,255,255,0.12)}
+.import-card .ic-head{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#e2e8f0;margin-bottom:8px}
+.import-card .ic-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.import-card.ic-purple .ic-dot{color:var(--purple-l);background:var(--purple-l)}
+.import-card.ic-blue .ic-dot{color:var(--blue-l);background:var(--blue-l)}
+.import-card input[type=file]{width:100%;font-size:11.5px;color:#cbd5e1;padding:6px;border-radius:8px;background:rgba(0,0,0,0.25);border:1px dashed rgba(148,163,184,0.35);cursor:pointer;}
+.import-card input[type=file]::file-selector-button{background:var(--grad-purple);color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;margin-right:8px;}
+
+.legend-box{font-size:11px;color:#94a3b8;padding:8px 10px;background:rgba(0,0,0,0.25);border-radius:8px;margin-top:8px;line-height:1.55;border-left:3px solid #ef4444;}
+.legend-box code{background:rgba(168,85,247,0.2);padding:1px 5px;border-radius:4px;color:#c4b5fd;font-size:10.5px}
+
+details.panel{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden}
+details.panel summary{padding:10px 14px;cursor:pointer;font-size:12.5px;font-weight:600;color:#e2e8f0;display:flex;align-items:center;gap:8px;list-style:none}
+details.panel summary::-webkit-details-marker{display:none}
+details.panel summary::before{content:"▶";font-size:10px;transition:transform .2s;color:var(--purple-l)}
+details.panel[open] summary::before{transform:rotate(90deg)}
+details.panel[open] summary{border-bottom:1px solid var(--border)}
+details.panel .panel-body{padding:10px 12px}
+
+.eligible-list{max-height:240px;overflow-y:auto;padding-right:4px}
+.eligible-list::-webkit-scrollbar{width:6px}
+.eligible-list::-webkit-scrollbar-thumb{background:rgba(168,85,247,0.5);border-radius:3px}
+.eligible-row{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;font-size:12px;color:#e2e8f0;cursor:pointer;transition:background .12s}
+.eligible-row:hover{background:rgba(255,255,255,0.08)}
+.eligible-row input[type=checkbox]{accent-color:var(--purple);width:14px;height:14px;cursor:pointer;flex-shrink:0}
+.eligible-row .elig-rank{color:#a855f7;font-weight:700;font-size:11px}
+.eligible-row .elig-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eligible-row .elig-drv{font-size:11px;color:var(--green-l)}
+.eligible-row .elig-phone{font-size:10.5px;color:#94a3b8;font-family:monospace}
+
+.custom-table-item{background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;border-left:4px solid var(--teal)}
+.custom-table-item.disabled{opacity:.55;border-left-color:#64748b}
+.custom-table-item .ct-name{font-size:12.5px;font-weight:700;color:#f1f5f9;margin-bottom:4px}
+.custom-table-item .ct-meta{font-size:11px;color:#94a3b8;margin-bottom:6px}
+.custom-table-item .ct-actions{display:flex;gap:6px}
+.custom-table-item .ct-actions button{font-size:11px;padding:3px 8px;border-radius:6px;border:none;cursor:pointer;font-weight:600;color:#fff}
+.custom-table-item .ct-toggle{background:var(--grad-green)}
+.custom-table-item .ct-toggle.off{background:var(--grad-red)}
+.custom-table-item .ct-delete{background:var(--grad-red);color:#fff}
+
+.staff-list{list-style:none;padding:0;margin:0}
+.staff-list li{margin-bottom:7px;border-radius:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(148,163,184,0.18);border-left:4px solid var(--purple);padding:6px 8px;font-size:12.5px;color:#e2e8f0;transition:transform .15s, background .15s, box-shadow .15s;}
+.staff-list li:hover{background:rgba(255,255,255,0.12);box-shadow:0 4px 12px rgba(0,0,0,0.25);transform:translateX(1px)}
+.staff-list li.excluded{opacity:.55;border-left-color:var(--red);background:rgba(239,68,68,0.08);}
+.staff-list li.excluded .st-surname,.staff-list li.excluded .st-name{text-decoration:line-through}
+.staff-row{display:flex;align-items:center;gap:3px}
+.staff-row .handle{color:#a855f7;cursor:grab;padding:0 2px;font-weight:700;user-select:none;font-size:14px;flex-shrink:0}
+.staff-list input[type=text]{min-width:0;padding:3px 6px;border:1px solid transparent;border-radius:6px;font-size:11.5px;background:transparent;color:#f1f5f9;font-family:inherit;transition:border-color .15s, background .15s;}
+.staff-list input[type=text]:focus{border-color:var(--purple-l);background:rgba(0,0,0,0.3);outline:none}
+.staff-list input.st-surname{flex:1.3;font-weight:600;text-transform:uppercase}
+.staff-list input.st-name{flex:1;font-weight:500}
+.staff-list input.st-rank{flex:0 0 90px;font-size:11px}
+.staff-list input.st-phone{flex:1;font-size:11px;font-family:monospace}
+.staff-list input.st-rank::placeholder,.staff-list input.st-phone::placeholder,.staff-list input.st-surname::placeholder,.staff-list input.st-name::placeholder{color:#64748b;font-style:italic;text-transform:none}
+.staff-list button{background:transparent;border:none;cursor:pointer;padding:3px 5px;border-radius:6px;font-size:13px;transition:all .15s;color:#cbd5e1;line-height:1;flex-shrink:0;min-width:22px}
+.staff-list button:hover{background:rgba(255,255,255,0.15);transform:scale(1.1)}
+.staff-list button.drive.on{color:var(--green-l);filter:drop-shadow(0 0 6px var(--green))}
+.staff-list button.drive.off{color:#64748b}
+.staff-list button.excl-on{color:var(--yellow-l)}
+.staff-list button.excl-off{color:#64748b}
+.staff-list button.del{color:var(--red-l)}
+.staff-row-2{display:flex;gap:3px;padding-left:20px;margin-top:3px}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px;padding:14px 16px;background:rgba(255,255,255,0.96);border-radius:var(--radius);box-shadow:var(--shadow-lg);border:1px solid rgba(124,58,237,0.15);}
+.toolbar label{font-size:12.5px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.toolbar input[type=number]{width:72px;padding:8px 10px;border:1.5px solid #e2e8f0;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink);font-family:inherit;background:#fff;transition:all .15s;}
+.toolbar input[type=number]:focus{border-color:var(--purple);outline:none;box-shadow:0 0 0 3px rgba(168,85,247,0.18);}
+.toolbar #year{width:90px}
+.status-badge{margin-left:auto;font-size:12px;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,#e0e7ff,#c7d2fe);color:#3730a3;font-weight:700;letter-spacing:0.2px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.5);}
+
+.section-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;letter-spacing:0.4px;color:#fff;margin:22px 0 12px;padding:10px 16px;border-radius:12px;box-shadow:var(--shadow-md);position:relative;overflow:hidden;}
+.section-title::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,0.25),transparent 45%);pointer-events:none;}
+.section-title .badge{margin-left:auto;font-size:11.5px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.25);font-weight:700;letter-spacing:0.3px;}
+.section-title.t-aspis{background:var(--grad-blue)}
+.section-title.t-centaurus{background:var(--grad-green)}
+.section-title.t-reserves{background:var(--grad-yellow);color:#3b2300}
+.section-title.t-reserves .badge{background:rgba(0,0,0,0.15);color:#3b2300}
+.section-title.t-custom-0{background:var(--grad-teal)}
+.section-title.t-custom-1{background:var(--grad-orange)}
+.section-title.t-custom-2{background:var(--grad-indigo)}
+.section-title.t-custom-3{background:var(--grad-purple)}
+.section-title.t-custom-4{background:linear-gradient(135deg,#be185d 0%,#ec4899 55%,#f9a8d4 100%)}
+
+.table-wrap{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-lg);border:1px solid rgba(124,58,237,0.12);margin-bottom:22px;animation:fadeIn .35s ease both;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+table.grid{width:100%;border-collapse:collapse;font-size:13px}
+table.grid thead th{padding:12px 8px;color:#fff;font-weight:700;letter-spacing:0.3px;text-align:center;font-size:12.5px;text-transform:uppercase;border:none;}
+table.grid.t-aspis thead th{background:var(--grad-blue)}
+table.grid.t-centaurus thead th{background:var(--grad-green)}
+table.grid.t-reserves thead th{background:var(--grad-yellow);color:#3b2300}
+table.grid.t-custom thead th{background:var(--grad-teal)}
+table.grid.t-custom-1 thead th{background:var(--grad-orange)}
+table.grid.t-custom-2 thead th{background:var(--grad-indigo)}
+table.grid.t-custom-3 thead th{background:var(--grad-purple)}
+table.grid.t-custom-4 thead th{background:linear-gradient(135deg,#be185d 0%,#ec4899 55%,#f9a8d4 100%)}
+table.grid tbody td{padding:6px 10px;border-bottom:1px solid #eef2f7;text-align:center;vertical-align:middle;color:var(--ink);}
+table.grid tbody tr:last-child td{border-bottom:none}
+table.grid tbody td[rowspan]{vertical-align:middle;font-weight:700;background:rgba(148,163,184,0.06);border-right:1px solid #e2e8f0;}
+table.grid tbody tr.weekend td[rowspan]:nth-child(2){color:var(--red-d);}
+table.grid tbody tr.day-end td{border-bottom:2px solid #cbd5e1}
+table.grid tbody tr.day-odd td[rowspan]{background:rgba(148,163,184,0.10)}
+table.grid tbody tr.day-odd{background:#f8fafc}
+table.grid tbody tr.day-even{background:#fff}
+td.role-cell{font-size:11px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;padding:6px 8px;width:110px}
+td.role-co{color:#1d4ed8;background:linear-gradient(90deg,#eff6ff,#f8fafc)}
+table.grid.t-centaurus td.role-co{color:#047857;background:linear-gradient(90deg,#f0fdf4,#f8fafc)}
+td.role-drv{color:#7c3aed;background:linear-gradient(90deg,#faf5ff,#f8fafc)}
+table.grid.t-centaurus td.role-drv{color:#b45309;background:linear-gradient(90deg,#fffbeb,#f8fafc)}
+td.role-custom{color:#0d9488;background:linear-gradient(90deg,#f0fdfa,#f8fafc)}
+
+.cell-drag{min-height:40px;min-width:180px;display:flex;align-items:center;justify-content:center;border-radius:10px;padding:5px;transition:all .18s;border:2px dashed transparent;}
+.cell-drag:hover{border-color:rgba(168,85,247,0.35);background:rgba(168,85,247,0.04)}
+.cell-drag.drag-over{background:linear-gradient(135deg,rgba(168,85,247,0.18),rgba(59,130,246,0.18));border-color:var(--purple);border-style:dashed;transform:scale(1.02);box-shadow:0 0 0 4px rgba(168,85,247,0.15);}
+.reserves-cell{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:40px;padding:5px;border-radius:10px;transition:all .18s;border:2px dashed transparent;}
+.reserves-cell.drag-over{background:rgba(245,158,11,0.15);border-color:var(--yellow);border-style:dashed;}
+
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:grab;white-space:normal;user-select:none;line-height:1.35;letter-spacing:0.15px;max-width:100%;text-align:center;flex-direction:column;align-items:center;transition:transform .12s, box-shadow .15s, filter .15s;}
+.chip:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.chip:active{cursor:grabbing;transform:scale(.97)}
+.chip .chip-line-1{font-weight:800;font-size:12.5px;display:block}
+.chip .chip-line-2{font-weight:500;font-size:11px;opacity:.9;display:block;margin-top:1px;font-family:monospace}
+.chip-aspis{background:var(--grad-blue);color:#fff;box-shadow:0 4px 10px rgba(59,130,246,0.4), inset 0 1px 0 rgba(255,255,255,0.3);}
+.chip-centaurus{background:var(--grad-green);color:#fff;box-shadow:0 4px 10px rgba(16,185,129,0.4), inset 0 1px 0 rgba(255,255,255,0.3);}
+.chip-custom{background:var(--grad-teal);color:#fff;box-shadow:0 4px 10px rgba(20,184,166,0.4), inset 0 1px 0 rgba(255,255,255,0.3);}
+.chip-custom-1{background:var(--grad-orange);color:#fff;box-shadow:0 4px 10px rgba(249,115,22,0.4), inset 0 1px 0 rgba(255,255,255,0.3);}
+.chip-custom-2{background:var(--grad-indigo);color:#fff;box-shadow:0 4px 10px rgba(99,102,241,0.4), inset 0 1px 0 rgba(255,255,255,0.3);}
+.chip-custom-3{background:var(--grad-purple);color:#fff;box-shadow:0 4px 10px rgba(124,58,237,0.4), inset 0 1px 0 rgba(255,255,255,0.3);}
+.chip-custom-4{background:linear-gradient(135deg,#be185d,#ec4899);color:#fff;box-shadow:0 4px 10px rgba(236,72,153,0.4), inset 0 1px 0 rgba(255,255,255,0.3);}
+.chip-reserve{background:var(--grad-yellow);color:#3b2300;box-shadow:0 4px 10px rgba(245,158,11,0.4), inset 0 1px 0 rgba(255,255,255,0.35);}
+.chip-placeholder{background:linear-gradient(135deg,#e5e7eb,#cbd5e1);color:#475569;font-style:italic;cursor:default;font-weight:700;border:1px dashed #94a3b8;padding:6px 14px;}
+
+.conflict-bar{background:linear-gradient(135deg,#fee2e2,#fecaca);border:1.5px solid #f87171;color:#991b1b;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;margin-bottom:14px;box-shadow:0 4px 12px rgba(239,68,68,0.2);display:flex;align-items:flex-start;gap:8px;}
+.empty-state{text-align:center;padding:80px 20px;color:#cbd5e1;font-size:15px;background:rgba(255,255,255,0.04);border:1.5px dashed rgba(148,163,184,0.3);border-radius:var(--radius);backdrop-filter:blur(4px);}
+.empty-state b{color:#a855f7;font-weight:700}
+.existing-list{font-size:11.5px;color:#64748b;font-style:italic;line-height:1.7}
+.blocked-badge{display:inline-block;background:#fee2e2;color:#991b1b;padding:1px 6px;border-radius:6px;font-weight:700;font-style:normal;font-size:11px;margin:0 2px}
+.hint-badge{display:inline-block;background:#d1fae5;color:#065f46;padding:1px 6px;border-radius:6px;font-weight:700;font-style:normal;font-size:10.5px;margin:0 2px}
+.text-badge{display:inline-block;background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:6px;font-weight:600;font-style:normal;font-size:10.5px;margin:0 2px}
+.legend-bottom{padding:10px 16px;font-size:11.5px;color:#64748b;background:#f8fafc;border-top:1px solid #e2e8f0;line-height:1.6}
+
+.toast{position:fixed;bottom:24px;right:24px;padding:13px 20px;border-radius:12px;font-size:13px;font-weight:600;color:#fff;box-shadow:var(--shadow-lg);z-index:1500;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .25s, transform .25s;max-width:420px;}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.info{background:var(--grad-blue)}
+.toast.success{background:var(--grad-green)}
+.toast.error{background:var(--grad-red)}
+
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,0.75);backdrop-filter:blur(4px);z-index:2000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-backdrop.show{display:flex}
+.modal{background:#fff;border-radius:16px;box-shadow:var(--shadow-lg);max-width:560px;width:100%;max-height:90vh;overflow-y:auto}
+.modal-header{padding:16px 20px;border-bottom:1px solid #e2e8f0;font-size:16px;font-weight:800;color:var(--purple);background:linear-gradient(135deg,#faf5ff,#f5f3ff)}
+.modal-body{padding:20px}
+.modal-body label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px;margin-top:12px}
+.modal-body label:first-child{margin-top:0}
+.modal-body input[type=text],.modal-body textarea{width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:9px;font-size:13px;font-family:inherit;color:var(--ink);transition:all .15s}
+.modal-body input[type=text]:focus,.modal-body textarea:focus{border-color:var(--purple);outline:none;box-shadow:0 0 0 3px rgba(168,85,247,0.18)}
+.modal-body textarea{resize:vertical;min-height:70px}
+.modal-body .field-hint{font-size:11px;color:#94a3b8;margin-top:4px}
+.modal-body .eligible-checks{max-height:200px;overflow-y:auto;border:1.5px solid #e2e8f0;border-radius:9px;padding:8px;background:#f8fafc}
+.modal-body .eligible-checks label{display:flex;align-items:center;gap:8px;margin:0;padding:5px 6px;font-size:12px;font-weight:500;color:var(--ink);cursor:pointer;border-radius:6px;transition:background .12s}
+.modal-body .eligible-checks label:hover{background:#e0e7ff}
+.modal-body .eligible-checks input[type=checkbox]{accent-color:var(--purple);width:14px;height:14px;flex-shrink:0}
+.modal-footer{padding:14px 20px;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;background:#f8fafc;border-radius:0 0 16px 16px}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:rgba(0,0,0,0.15);border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(135deg,var(--purple),var(--blue));border-radius:8px;border:2px solid transparent;background-clip:padding-box;}
+
+@media (max-width:1080px){
+  .layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .sidebar{max-height:52vh;border-right:none;border-bottom:1px solid var(--border)}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="app-title"><div class="logo">📋</div><span>Πρόγραμμα Υπηρεσιών</span></div>
+
+    <h2 class="sec">Εισαγωγή Δεδομένων</h2>
+    <div class="import-card ic-purple">
+      <div class="ic-head"><span class="ic-dot"></span>Αρχείο Προγράμματος (.xlsx)</div>
+      <input type="file" id="fileProgram" accept=".xlsx">
+    </div>
+    <div class="import-card ic-blue">
+      <div class="ic-head"><span class="ic-dot"></span>Αρχείο Προσωπικού (.xlsx)</div>
+      <input type="file" id="fileStaff" accept=".xlsx,.xls">
+    </div>
+    <div class="legend-box">
+      💡 <b>Πρόγραμμα:</b> Στήλες <code>A=Βαθμός</code> · <code>B=Επώνυμο</code> · <code>C=Όνομα</code> · <code>D+=ημέρες</code><br>
+      💡 <b>Προσωπικό:</b> <code>A=Βαθμός</code> · <code>B=Επώνυμο</code> · <code>C=Όνομα</code> · <code>D=Τηλέφωνο</code> (+προαιρ. <code>E=Οδηγός</code>, <code>F=Εξαίρεση</code>)<br>
+      💡 <b>Κείμενο σε κελί</b> = υπάρχουσα υπηρεσία → μπλοκάρει D-1/D/D+1<br>
+      💡 <b>Χρώμα σε κελί</b> (κόκκινο ή άλλο έντονο) = μπλοκάρισμα ΜΟΝΟ εκείνη την ημέρα<br>
+      💡 <b>Κείμενο + χρώμα</b> = μπλοκάρισμα ΜΟΝΟ εκείνη την ημέρα<br>
+      💡 <code>ΚΕΝΤ/CENT</code> στο κείμενο = hint Κένταυρος<br>
+      💡 Οι ημερομηνίες ορίζονται από τα πεδία Έτος/Μήνας.
+    </div>
+
+    <h2 class="sec">Καθολικοί Κανόνες Excel</h2>
+    <details class="panel" id="globalBlockRulesPanel" open>
+      <summary>🎨 Κανόνες χρώματος / κειμένου για ΟΛΑ τα κελιά</summary>
+      <div class="panel-body">
+        <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#cbd5e1;margin:4px 0 8px">
+          <input type="checkbox" id="ruleColorEnabled"> Ενεργοποίηση κανόνα χρώματος
+        </label>
+        <label style="display:block;font-size:11px;color:#cbd5e1;margin:4px 0">Χρώμα που θα θεωρείται μπλοκάρισμα</label>
+        <input type="color" id="ruleColor" value="#ff0000" style="width:100%;height:34px;border:0;background:transparent;margin-bottom:10px;cursor:pointer">
+        <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#cbd5e1;margin:4px 0 8px">
+          <input type="checkbox" id="ruleTextEnabled"> Ενεργοποίηση κανόνα κειμένου
+        </label>
+        <label style="display:block;font-size:11px;color:#cbd5e1;margin:4px 0">Κείμενο που θα θεωρείται μπλοκάρισμα</label>
+        <input type="text" id="ruleText" placeholder="π.χ. ΑΔΕΙΑ ή ΕΚΤΟΣ ΕΔΡΑΣ" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px">
+        <label style="display:block;font-size:11px;color:#cbd5e1;margin:4px 0">Αντιστοίχιση κειμένου</label>
+        <select id="ruleTextMode" style="width:100%;padding:8px;border-radius:8px;margin-bottom:10px">
+          <option value="contains">Το κελί περιέχει το κείμενο</option>
+          <option value="exact">Το κελί είναι ακριβώς το κείμενο</option>
+        </select>
+        <button class="btn btn-purple btn-block btn-sm" id="btnSaveGlobalRules">✓ Αποθήκευση κανόνων</button>
+        <div class="field-hint" style="margin-top:8px">Οι κανόνες εφαρμόζονται σε ΟΛΕΣ τις γραμμές και ΟΛΕΣ τις ημέρες. Ανεξάρτητα από τους κανόνες, τα κελιά με έντονο χρώμα μπλοκάρουν αυτόματα την ημέρα.</div>
+      </div>
+    </details>
+
+    <h2 class="sec">Χειροκίνητο Μπλοκάρισμα</h2>
+    <details class="panel" id="manualBlockPanel" open>
+      <summary>⛔ Αποκλεισμός ατόμου για συγκεκριμένη ημέρα</summary>
+      <div class="panel-body">
+        <label style="display:block;font-size:11px;color:#cbd5e1;margin:4px 0">Προσωπικό</label>
+        <select id="blockPerson" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px"></select>
+        <label style="display:block;font-size:11px;color:#cbd5e1;margin:4px 0">Ημερομηνία</label>
+        <input type="date" id="blockDate" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px">
+        <label style="display:block;font-size:11px;color:#cbd5e1;margin:4px 0">Αιτιολογία / κείμενο (προαιρετικό)</label>
+        <input type="text" id="blockReason" placeholder="π.χ. Άδεια, εκτός έδρας..." style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px">
+        <label style="display:block;font-size:11px;color:#cbd5e1;margin:4px 0">Χρώμα μπλοκαρίσματος</label>
+        <input type="color" id="blockColor" value="#ef4444" style="width:100%;height:34px;border:0;background:transparent;margin-bottom:8px;cursor:pointer">
+        <button class="btn btn-red btn-block btn-sm" id="btnApplyBlock">⛔ Μπλοκάρισμα ημέρας</button>
+        <button class="btn btn-ghost btn-block btn-sm" id="btnRemoveBlock" style="margin-top:6px">↩ Άρση μπλοκαρίσματος</button>
+        <div class="field-hint" style="margin-top:8px">Το άτομο αποκλείεται από όλες τις αναθέσεις της επιλεγμένης ημέρας. Η ρύθμιση αποθηκεύεται αυτόματα.</div>
+      </div>
+    </details>
+    <button class="btn btn-red btn-block btn-sm" id="btnClearAll" style="margin-top:10px">🗑 Καθαρισμός Όλων</button>
+
+    <h2 class="sec">Κένταυρος – Επιλογή</h2>
+    <details class="panel" id="centaurusPanel">
+      <summary>🎯 Επιλεγμένοι για Κένταυρο <span id="centaurusCount" style="margin-left:auto;font-size:11px;background:rgba(16,185,129,0.25);padding:2px 8px;border-radius:999px">0</span></summary>
+      <div class="panel-body">
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <button class="btn btn-green btn-sm" onclick="selectAllDrivers()" style="flex:1">🚗 Όλοι οδηγοί</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearCentaurusEligible()" style="flex:1">🗑 Καθάρισμα</button>
+        </div>
+        <div class="eligible-list" id="centaurusEligibleList"></div>
+      </div>
+    </details>
+
+    <h2 class="sec">Νέοι Πίνακες</h2>
+    <button class="btn btn-teal btn-block btn-sm" id="btnNewTable" style="margin-bottom:10px">＋ Νέος Πίνακας</button>
+    <div id="customTablesList"></div>
+
+    <h2 class="sec">Προσωπικό <span class="count" id="staffCount">0</span></h2>
+    <button class="btn btn-purple btn-block btn-sm" id="btnAddPerson" style="margin-bottom:10px">＋ Προσθήκη Ατόμου</button>
+    <ul class="staff-list" id="staffList"></ul>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <label>Έτος <input type="number" id="year" value="2026" min="2024" max="2035"></label>
+      <label>Μήνας <input type="number" id="month" value="10" min="1" max="12"></label>
+      <button class="btn btn-green" id="btnGenerate">⚙ Δημιουργία</button>
+      <button class="btn btn-blue" id="btnExportExcel">📊 Export Excel</button>
+      <button class="btn btn-purple" id="btnExportWord">📝 Export Word</button>
+      <span class="status-badge" id="statusBadge">Έτοιμο</span>
+    </div>
+    <div id="tablesContainer">
+      <div class="empty-state">Εισάγετε αρχείο προγράμματος ή επιλέξτε μήνα και πατήστε <b>Δημιουργία</b>.</div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="modalNewTable">
+  <div class="modal">
+    <div class="modal-header">＋ Δημιουργία Νέου Πίνακα</div>
+    <div class="modal-body">
+      <label>Όνομα Πίνακα</label>
+      <input type="text" id="newTblName" placeholder="π.χ. ΠΕΥΡΟΒΟΛΗΤΕΣ">
+      <div class="field-hint">Όνομα που θα εμφανίζεται στους πίνακες</div>
+      <label>Πεδία (χωρισμένα με κόμμα)</label>
+      <textarea id="newTblFields" placeholder="π.χ. ΠΕΥΡΟΒΟΛΗΤΗΣ, ΦΕΜΙΣΤΗΣ, ΟΔΗΓΟΣ"></textarea>
+      <div class="field-hint">Κάθε πεδίο = μία γραμμή/ημέρα στον πίνακα</div>
+      <label>Επιλεγμένοι (αν κενό = όλοι)</label>
+      <div class="eligible-checks" id="newTblEligible"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeNewTableModal()" style="color:#475569;border-color:#cbd5e1">Άκυρο</button>
+      <button class="btn btn-teal" onclick="saveNewTable()">✓ Δημιουργία</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== CONSTANTS ==================== */
+const GREEK_WEEKDAYS = ['Κυρ','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ'];
+const GREEK_MONTHS = ['','Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
+const CONSCRIPT_LABEL = 'ΟΠΛΙΤΗΣ ΘΗΤΕΙΑΣ';
+const BASE_ROLES = [
+  {table:'ASPIS', role:'DRIVER', section:'ASPIS', label:'ΟΔΗΓΟΣ'},
+  {table:'ASPIS', role:'CO_DRIVER', section:'ASPIS', label:'ΣΥΝΟΔΗΓΟΣ'},
+  {table:'CENTAURUS', role:'DRIVER', section:'CENTAURUS', label:'ΟΔΗΓΟΣ'}
+];
+
+/* ==================== STATE ==================== */
+let nextPersonId = 1;
+function generatePersonId(){ return 'p_' + (nextPersonId++); }
+
+const state = {
+  people: [],
+  existing: new Set(),
+  blocked: new Set(),
+  details: {},
+  programData: null,
+  globalBlockRules: { colorEnabled:false, color:'#ff0000', textEnabled:false, text:'', textMode:'contains' },
+  centaurusHints: new Set(),
+  centaurusEligible: new Set(),
+  customTables: [],
+  grid: {},
+  rotationPointers: {},
+  year: 2026, month: 10,
+  dayList: [], monthStartISO: '', monthEndISO: '',
+  isGenerated: false,
+  customTableCounter: 0
+};
+
+/* ==================== HELPERS ==================== */
+function stripAccents(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function personKey(surname, name){
+  const normalize = value => stripAccents(String(value || '').trim().replace(/\s+/g, ' ')).toUpperCase();
+  return `${normalize(surname)}|${normalize(name)}`;
+}
+function toISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function fromISO(s){return new Date(s+'T00:00:00');}
+function addDaysISO(iso,n){const d=fromISO(iso);d.setDate(d.getDate()+n);return toISO(d);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pad2(n){return String(n).padStart(2,'0');}
+function findPerson(pid){return state.people.find(x=>x.id===pid);}
+function toast(msg,type='info'){const el=document.getElementById('toast');el.textContent=msg;el.className='toast show '+type;clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3500);}
+function setStatus(s){document.getElementById('statusBadge').textContent=s;}
+
+function joinName(p){
+  const parts = [];
+  if (p.surname && p.surname.trim()) parts.push(p.surname.trim());
+  if (p.name && p.name.trim()) parts.push(p.name.trim());
+  return parts.join(' ').trim();
+}
+function personName(pid){
+  const p = findPerson(pid);
+  if (!p) return pid || '—';
+  const n = joinName(p);
+  return n || p.id;
+}
+function personFull(pid){
+  const p = findPerson(pid);
+  if (!p) return pid || '—';
+  const parts = [];
+  if (p.rank && p.rank.trim()) parts.push(p.rank.trim());
+  const n = joinName(p);
+  if (n) parts.push(n);
+  return parts.join(' ') || p.id;
+}
+function formatPersonFull(p){
+  if (!p) return '—';
+  const parts = [];
+  if (p.rank && p.rank.trim()) parts.push(p.rank.trim());
+  const n = joinName(p);
+  if (n) parts.push(n);
+  if (p.phone && p.phone.trim()) parts.push('· ' + p.phone.trim());
+  return parts.join(' ');
+}
+function formatPersonForChip(pid){
+  const p = findPerson(pid);
+  if (!p) return {line1: pid||'—', line2: ''};
+  return {
+    line1: personFull(pid),
+    line2: p.phone && p.phone.trim() ? '📞 ' + p.phone.trim() : ''
+  };
+}
+
+/* ==================== MONTH / DAYS ==================== */
+function buildMonthDays(year,month){
+  const start = new Date(year, month-1, 1);
+  const end = new Date(year, month, 0);
+  const days = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate()+1)){
+    days.push({
+      dateISO: toISO(d), day: d.getDate(),
+      displayDate: `${pad2(d.getDate())}/${pad2(month)}/${year}`,
+      weekday: GREEK_WEEKDAYS[d.getDay()],
+      isWeekend: d.getDay()===0 || d.getDay()===6
+    });
+  }
+  return {days, startISO: toISO(start), endISO: toISO(end)};
+}
+
+/* ==================== FILL DETECTION ==================== */
+function isRedRGB(rgb){
+  if (typeof rgb !== 'string' || rgb.length < 6) return false;
+  const hex = rgb.slice(-6).toUpperCase();
+  const r = parseInt(hex.slice(0,2), 16);
+  const g = parseInt(hex.slice(2,4), 16);
+  const b = parseInt(hex.slice(4,6), 16);
+  if (isNaN(r)||isNaN(g)||isNaN(b)) return false;
+  if (r <= g || r <= b) return false;
+  if (Math.abs(g-b) > 80) return false;
+  if (r-g < 40) return false;
+  return true;
+}
+/* Χρώμα που ΔΕΝ είναι λευκό/πολύ ανοιχτό → θεωρείται μπλοκάρισμα */
+function isSignificantFill(fill){
+  const f = normalizeExcelColor(fill);
+  if (!f) return false;
+  const r = parseInt(f.slice(0,2),16);
+  const g = parseInt(f.slice(2,4),16);
+  const b = parseInt(f.slice(4,6),16);
+  if (isNaN(r)||isNaN(g)||isNaN(b)) return false;
+  if (r > 235 && g > 235 && b > 235) return false;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  if (max - min < 20 && min > 180) return false;
+  return true;
+}
+function excelValueToText(value){
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'object'){
+    if (Array.isArray(value.richText)) return value.richText.map(x=>x.text || '').join('');
+    if (value.text !== undefined) return String(value.text);
+    if (value.result !== undefined) return excelValueToText(value.result);
+    return '';
+  }
+  return String(value);
+}
+function normalizeExcelColor(value){
+  if (!value) return '';
+  let v = String(value).replace(/^#/, '').toUpperCase();
+  if (v.length === 8) v = v.slice(-6);
+  return /^[0-9A-F]{6}$/.test(v) ? v : '';
+}
+function applyExcelTint(hex, tint){
+  const amount = Number(tint);
+  if (!hex || !Number.isFinite(amount) || amount === 0) return hex;
+  const channels = hex.match(/.{2}/g).map(part => parseInt(part, 16));
+  const tinted = channels.map(channel => Math.max(0, Math.min(255,
+    Math.round(amount < 0 ? channel * (1 + amount) : channel * (1 - amount) + 255 * amount)
+  )));
+  return tinted.map(channel => channel.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function workbookThemeColors(workbook){
+  const defaults = ['FFFFFF','000000','EEECE1','1F497D','4F81BD','C0504D','9BBB59','8064A2','4BACC6','F79646','0000FF','800080'];
+  const themes = workbook?.model?.themes;
+  const themeXml = typeof themes === 'string' ? themes : '';
+  if (!themeXml) return defaults;
+  const colorNames = ['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'];
+  return colorNames.map((name, index) => {
+    const section = themeXml.match(new RegExp(`<a:${name}\\b[^>]*>([\\s\\S]*?)<\\/a:${name}>`, 'i'))?.[1] || '';
+    const color = section.match(/<(?:a:)?(?:srgbClr|sysClr)\b[^>]*(?:val|lastClr)="([0-9A-F]{6})"/i)?.[1];
+    return color ? color.toUpperCase() : defaults[index];
+  });
+}
+function resolveExcelColor(color, workbook){
+  if (!color) return null;
+  let hex = normalizeExcelColor(color.argb || color.rgb);
+  if (!hex && Number.isInteger(color.theme)){
+    hex = workbookThemeColors(workbook)[color.theme] || '';
+  }
+  if (!hex && Number.isInteger(color.indexed)){
+    const indexed = [
+      '000000','FFFFFF','FF0000','00FF00','0000FF','FFFF00','FF00FF','00FFFF',
+      '000000','FFFFFF','FF0000','00FF00','0000FF','FFFF00','FF00FF','00FFFF',
+      '800000','008000','000080','808000','800080','008080','C0C0C0','808080',
+      '9999FF','993366','FFFFCC','CCFFFF','660066','FF8080','0066CC','CCCCFF',
+      '000080','FF00FF','FFFF00','00FFFF','800080','800000','008080','0000FF',
+      '00CCFF','CCFFFF','CCFFCC','FFFF99','99CCFF','FF99CC','CC99FF','FFCC99',
+      '3366FF','33CCCC','99CC00','FFCC00','FF9900','FF6600','666699','969696',
+      '003366','339966','003300','333300','993300','993366','333399','333333'
+    ];
+    hex = indexed[color.indexed] || '';
+  }
+  return hex ? applyExcelTint(hex, color.tint) : null;
+}
+function getCellFillColor(cell, workbook){
+  if (!cell || !cell.fill) return null;
+  const fill = cell.fill;
+  if (fill.type && fill.type !== 'pattern') return null;
+  if (fill.pattern && fill.pattern !== 'solid') return null;
+  const color = fill.fgColor || fill.bgColor;
+  if (!color) return null;
+  return resolveExcelColor(color, workbook);
+}
+function cellMatchesGlobalBlockRule(cell, fillRGB, rules){
+  const r = rules || state.globalBlockRules || {};
+  if (r.colorEnabled && r.color){
+    const wanted = normalizeExcelColor(r.color);
+    const actual = normalizeExcelColor(fillRGB);
+    if (wanted && actual && wanted === actual) return true;
+  }
+  const rawText = cell && cell.value !== undefined ? cell.value : (cell ? cell.v : '');
+  const cellText = excelValueToText(rawText).trim();
+  const wantedText = String(r.text || '').trim();
+  if (r.textEnabled && wantedText && cellText){
+    const a = stripAccents(cellText).toLocaleUpperCase('el');
+    const b = stripAccents(wantedText).toLocaleUpperCase('el');
+    if (r.textMode === 'exact' ? a === b : a.includes(b)) return true;
+  }
+  return false;
+}
+function readGlobalBlockRulesFromUI(){
+  return {
+    colorEnabled: !!document.getElementById('ruleColorEnabled')?.checked,
+    color: document.getElementById('ruleColor')?.value || '#ff0000',
+    textEnabled: !!document.getElementById('ruleTextEnabled')?.checked,
+    text: document.getElementById('ruleText')?.value || '',
+    textMode: document.getElementById('ruleTextMode')?.value || 'contains'
+  };
+}
+function syncGlobalBlockRulesUI(){
+  const r = state.globalBlockRules || {};
+  const set = (id, value) => { const el=document.getElementById(id); if(el && value !== undefined && value !== null) el.value=value; };
+  const check = (id, value) => { const el=document.getElementById(id); if(el) el.checked=!!value; };
+  check('ruleColorEnabled',r.colorEnabled); set('ruleColor',r.color || '#ff0000');
+  check('ruleTextEnabled',r.textEnabled); set('ruleText',r.text || ''); set('ruleTextMode',r.textMode || 'contains');
+}
+function saveGlobalBlockRules(){
+  const rules = readGlobalBlockRulesFromUI();
+  if (rules.colorEnabled && !rules.color) { toast('Επίλεξε χρώμα για τον κανόνα','error'); return; }
+  if (rules.textEnabled && !rules.text.trim()) { toast('Συμπλήρωσε κείμενο για τον κανόνα','error'); return; }
+  state.globalBlockRules = rules;
+  saveToLocal();
+  toast('Οι καθολικοί κανόνες αποθηκεύτηκαν.','success');
+}
+document.getElementById('btnSaveGlobalRules').addEventListener('click', saveGlobalBlockRules);
+
+/* ==================== EXCEL PROGRAM PARSER ==================== */
+async function parseProgram(arrayBuffer, rules = state.globalBlockRules, targetDate = {month:state.month, year:state.year}){
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(arrayBuffer);
+  const worksheet = wb.worksheets.find(sh => stripAccents(sh.name).includes('προγραμμα')) || wb.worksheets[0];
+  if (!worksheet) throw new Error('Δεν βρέθηκε φύλλο προγράμματος στο Excel.');
+
+  const maxRows = worksheet.rowCount || 0;
+  const maxCols = worksheet.columnCount || 0;
+  const rows = [];
+  for (let r=1; r<=maxRows; r++){
+    const row = worksheet.getRow(r);
+    rows.push(Array.from({length:maxCols}, (_,c)=>excelValueToText(row.getCell(c+1).value)));
+  }
+
+  const month = Number(targetDate?.month);
+  const year = Number(targetDate?.year);
+  if (!Number.isInteger(month) || month<1 || month>12 || !Number.isInteger(year) || year<1900 || year>9999)
+    throw new Error('Συμπλήρωσε έγκυρο μήνα και έτος πριν από την εισαγωγή.');
+
+  let headerRow = -1;
+  let dayCols = {};
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const parseHeaderDay = value => {
+    if (value instanceof Date && !Number.isNaN(value.getTime())) return value.getDate();
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 31) return value;
+    const text = stripAccents(excelValueToText(value).trim()).toUpperCase();
+    if (!text) return null;
+    if (/^\d{1,2}$/.test(text)){
+      const day = parseInt(text, 10);
+      return day >= 1 && day <= 31 ? day : null;
+    }
+    const hasWeekday = ['ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ','ΚΥΡ'].some(day => text.includes(day));
+    const hasDate = /^\s*\d{1,2}\s*[./-]\s*\d{1,2}(?:\s*[./-]\s*(?:\d{2}|\d{4}))?\s*$/.test(text);
+    if (!hasWeekday && !hasDate) return null;
+    const match = text.match(/\d{1,2}/);
+    if (!match) return null;
+    const day = parseInt(match[0], 10);
+    return day >= 1 && day <= 31 ? day : null;
+  };
+  for (let r=0; r<Math.min(rows.length,25); r++){
+    const found = {};
+    for (let c=3; c<maxCols; c++){
+      const headerValue = worksheet.getRow(r+1).getCell(c+1).value;
+      const parsedDay = parseHeaderDay(headerValue);
+      if (parsedDay !== null) found[c] = parsedDay;
+    }
+    if (new Set(Object.values(found)).size >= Math.min(20, daysInMonth)){
+      headerRow=r; dayCols=found; break;
+    }
+  }
+  if (headerRow<0) throw new Error('Δεν βρέθηκαν οι επικεφαλίδες ημερών. Χρειάζονται τουλάχιστον 20 ημέρες από τη στήλη D και μετά.');
+
+  const people = [];
+  for (let r=headerRow+1; r<=maxRows; r++){
+    const row = worksheet.getRow(r);
+    const rank = excelValueToText(row.getCell(1).value).trim();
+    const surname = excelValueToText(row.getCell(2).value).trim();
+    const name = excelValueToText(row.getCell(3).value).trim();
+    if (rank.startsWith('⚠') || rank.startsWith('▶')) continue;
+    if (!surname || !name) continue;
+    const surnameHeader = stripAccents(surname).toUpperCase();
+    const nameHeader = stripAccents(name).toUpperCase();
+    if (['ΕΠΩΝΥΜΟ','SURNAME'].includes(surnameHeader) || ['ΟΝΟΜΑ','NAME'].includes(nameHeader)) continue;
+
+    const person = {rank,surname,name,services:new Set(),blocked:new Set(),details:{},hints:new Set()};
+    for (const [cStr,dnum] of Object.entries(dayCols)){
+      const cell = row.getCell(parseInt(cStr,10)+1);
+      const cellText = excelValueToText(cell.value).trim();
+      const hasText = cellText !== '';
+      const fillRGB = getCellFillColor(cell, wb);
+      const dayNum = parseInt(dnum,10);
+
+      const isRuleBlocked = cellMatchesGlobalBlockRule({value:cell.value}, fillRGB, rules);
+      const isRed = fillRGB && isRedRGB(fillRGB);
+      const hasSigFill = fillRGB && isSignificantFill(fillRGB);
+      const isColorBlock = isRed || isRuleBlocked || hasSigFill;
+
+      // Κείμενο ΜΟΝΟ (χωρίς χρώμα/κανόνα) → υπάρχουσα υπηρεσία (μπλοκάρει D-1/D/D+1)
+      if (hasText && !isColorBlock) person.services.add(dayNum);
+      if (hasText && /κεντ|centaur/i.test(cellText)) person.hints.add(dayNum);
+      // Χρώμα/κανόνας → μπλοκάρισμα ΜΟΝΟ εκείνη την ημέρα
+      if (isColorBlock) person.blocked.add(dayNum);
+
+      if (hasText || isColorBlock){
+        person.details[dayNum] = {
+          text: cellText,
+          fill: fillRGB || null,
+          blocked: !!isColorBlock,
+          rule: !!isColorBlock
+        };
+      }
+    }
+    people.push(person);
+  }
+
+  const mergedMap = new Map();
+  for (const person of people){
+    const key = personKey(person.surname, person.name);
+    const ex = mergedMap.get(key);
+    if (ex){
+      person.services.forEach(d=>ex.services.add(d));
+      person.blocked.forEach(d=>ex.blocked.add(d));
+      person.hints.forEach(d=>ex.hints.add(d));
+      Object.assign(ex.details, person.details);
+    } else mergedMap.set(key, person);
+  }
+  if (!mergedMap.size) throw new Error('Δεν βρέθηκαν εγγραφές προσωπικού.');
+  return {month,year,people:[...mergedMap.values()],sections:[]};
+}
+
+/* ==================== STAFF EXCEL PARSER ==================== */
+function parseStaff(arrayBuffer){
+  const wb = XLSX.read(arrayBuffer, {type:'array'});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
+  if (rows.length < 1) return [];
+
+  const firstRow = (rows[0]||[]).map(c => stripAccents(String(c||'').trim()));
+  const isHeader = firstRow.some(c =>
+    c.includes('ονομα') || c.includes('επωνυμο') || c.includes('τηλεφωνο') ||
+    c.includes('βαθμος') || c.includes('name') || c.includes('surname') ||
+    c.includes('phone') || c.includes('rank') || c.includes('οδηγος') || c.includes('εξαιρεση')
+  );
+  const dataStart = isHeader ? 1 : 0;
+  const header = isHeader ? firstRow : [];
+  const findCol = (patterns) => {
+    for (let i=0;i<header.length;i++){
+      for (const pat of patterns){ if (header[i].includes(pat)) return i; }
+    }
+    return -1;
+  };
+  const cRank = findCol(['βαθμος','rank']);
+  const cSurname = findCol(['επωνυμο','surname']);
+  const cName = findCol(['ονομα','name']);
+  const cPhone = findCol(['τηλεφωνο','phone','τηλ']);
+  const cDrive = findCol(['οδηγος','can_drive','driver']);
+  const cExcl = findCol(['εξαιρεση','excluded']);
+  const colRank = cRank >= 0 ? cRank : 0;
+  const colSurname = cSurname >= 0 ? cSurname : 1;
+  const colName = cName >= 0 ? cName : 2;
+  const colPhone = cPhone >= 0 ? cPhone : 3;
+
+  const out = [];
+  rows.slice(dataStart).forEach((row, idx) => {
+    const rank = String(row[colRank] || '').trim();
+    const surname = String(row[colSurname] || '').trim();
+    const name = String(row[colName] || '').trim();
+    if (!rank && !surname && !name) return;
+    const phone = String(row[colPhone] || '').trim();
+    const drive = cDrive >= 0 ? ['ΝΑΙ','YES','1','TRUE','✓','X'].includes(String(row[cDrive]||'').trim().toUpperCase()) : false;
+    const excl = cExcl >= 0 ? ['ΝΑΙ','YES','1','TRUE','✓'].includes(String(row[cExcl]||'').trim().toUpperCase()) : false;
+    out.push({ rank, surname, name, phone, rank_order: idx, can_drive: drive, excluded: excl });
+  });
+  return out;
+}
+
+/* ==================== SCHEDULER ==================== */
+function isOccupiedExisting(pid, dateISO){
+  const key = `${pid}|${dateISO}`;
+  if (state.existing.has(key)) return true;
+  const info = state.details[key];
+  if (info && !info.rule && !info.manual && String(info.text || '').trim() !== '') return true;
+  return false;
+}
+function isBlocked(pid, dateISO){ return state.blocked.has(`${pid}|${dateISO}`); }
+function gridPersonOnDate(pid, dateISO){
+  for (const k of Object.keys(state.grid)){
+    if (k.startsWith(dateISO+'|') && state.grid[k]===pid) return true;
+  }
+  return false;
+}
+function isPersonAvailable(pid, dateISO){
+  if (isBlocked(pid, dateISO)) return false;
+  for (let delta=-1; delta<=1; delta++){
+    const d = addDaysISO(dateISO, delta);
+    if (d < state.monthStartISO || d > state.monthEndISO) continue;
+    if (isOccupiedExisting(pid, d)) return false;
+    if (gridPersonOnDate(pid, d)) return false;
+  }
+  return true;
+}
+
+function isEligibleForSlot(p, slot){
+  if (p.excluded) return false;
+  if (slot.table === 'ASPIS') return true;
+  if (slot.table === 'CENTAURUS'){
+    if (slot.role !== 'DRIVER') return false;
+    if (state.centaurusEligible.size > 0) return state.centaurusEligible.has(p.id);
+    return !!p.can_drive;
+  }
+  if (slot.table.startsWith('CUSTOM_')){
+    const tblId = slot.table.slice(7);
+    const tbl = state.customTables.find(t=>t.id===tblId);
+    if (!tbl) return false;
+    if (tbl.eligible && tbl.eligible.size > 0) return tbl.eligible.has(p.id);
+    return true;
+  }
+  return false;
+}
+
+function getAllSlots(){
+  const slots = BASE_ROLES.map(r=>({...r}));
+  for (const tbl of state.customTables){
+    if (!tbl.enabled) continue;
+    for (const f of tbl.fields){
+      slots.push({
+        table: `CUSTOM_${tbl.id}`,
+        role: f.id,
+        section: `CUSTOM_${tbl.id}`,
+        label: f.label
+      });
+    }
+  }
+  return slots;
+}
+
+function pickForSlot(slot, dateISO){
+  const n = state.people.length;
+  if (n === 0) return null;
+  const tableId = slot.table;
+  const ordered = [...state.people].sort((a,b)=>(b.rank_order||0)-(a.rank_order||0));
+  const lastPid = state.rotationPointers[tableId];
+  let startIdx = 0;
+  if (lastPid){
+    const lastIdx = ordered.findIndex(p=>p.id===lastPid);
+    if (lastIdx >= 0) startIdx = (lastIdx + 1) % n;
+  }
+  for (let i = 0; i < n; i++){
+    const idx = (startIdx + i) % n;
+    const p = ordered[idx];
+    if (!isEligibleForSlot(p, slot)) continue;
+    if (!isPersonAvailable(p.id, dateISO)) continue;
+    state.rotationPointers[tableId] = p.id;
+    return p;
+  }
+  return null;
+}
+
+function removeInvalidExistingAssignments(){
+  let removed = 0;
+  for (const [key, pid] of Object.entries(state.grid)){
+    if (!pid) continue;
+    const [dateISO, table] = key.split('|');
+    if (!dateISO || !table || table === 'RESERVES') continue;
+    let invalid = isBlocked(pid, dateISO);
+    for (let delta=-1; delta<=1; delta++){
+      const d = addDaysISO(dateISO, delta);
+      if (d < state.monthStartISO || d > state.monthEndISO) continue;
+      if (isOccupiedExisting(pid, d)){ invalid = true; break; }
+    }
+    if (invalid){ delete state.grid[key]; removed++; }
+  }
+  return removed;
+}
+
+/* Τελικός έλεγχος ασφαλείας: κάθε ανάθεση διασταυρώνεται με τα details του Excel */
+function validateAssignmentsAgainstDetails(){
+  let removed = 0;
+  for (const [key, pid] of Object.entries(state.grid)){
+    if (!pid) continue;
+    const [dateISO, table] = key.split('|');
+    if (!dateISO || !table || table === 'RESERVES') continue;
+    const info = state.details[`${pid}|${dateISO}`];
+    if (!info) continue;
+    const hasText = String(info.text || '').trim() !== '' && !info.manual;
+    const isRed = info.fill && isRedRGB(info.fill);
+    const isSigFill = info.fill && isSignificantFill(info.fill);
+    if (hasText || info.blocked || isRed || isSigFill){
+      delete state.grid[key];
+      removed++;
+    }
+  }
+  return removed;
+}
+
+function generateSchedule(){
+  if (state.people.length===0){ toast('Δεν υπάρχει προσωπικό','error'); return; }
+  state.grid = {};
+  state.rotationPointers = {};
+  const slots = getAllSlots();
+  for (const day of state.dayList){
+    for (const slot of slots){
+      const picked = pickForSlot(slot, day.dateISO);
+      if (picked){
+        state.grid[`${day.dateISO}|${slot.table}|${slot.role}`] = picked.id;
+      }
+    }
+    state.grid[`${day.dateISO}|CENTAURUS|CO_DRIVER`] = null;
+  }
+  const removedInvalid = removeInvalidExistingAssignments();
+  const removedByDetails = validateAssignmentsAgainstDetails();
+  state.isGenerated = true;
+  if (removedInvalid || removedByDetails) {
+    toast(`Αφαιρέθηκαν ${removedInvalid + removedByDetails} μη επιτρεπτές αναθέσεις λόγω αρχικού Excel.`, 'error');
+  }
+}
+
+function computeReserves(dateISO){
+  const assigned = new Set();
+  for (const k of Object.keys(state.grid)){
+    if (k.startsWith(dateISO+'|') && state.grid[k]) assigned.add(state.grid[k]);
+  }
+  const out = [];
+  for (const p of state.people){
+    if (p.excluded) continue;
+    if (assigned.has(p.id)) continue;
+    if (!isPersonAvailable(p.id, dateISO)) continue;
+    out.push(p);
+  }
+  return out;
+}
+function computeExistingOnDate(dateISO){
+  const out = [];
+  for (const p of state.people){
+    const key = `${p.id}|${dateISO}`;
+    const hasService = state.existing.has(key);
+    const isBlk = state.blocked.has(key);
+    const isHint = state.centaurusHints.has(key);
+    const details = state.details[key] || null;
+    if (hasService || isBlk || isHint){
+      out.push({ pid: p.id, hasService, blocked: isBlk, hint: isHint, details });
+    }
+  }
+  return out;
+}
+
+/* ==================== DRAG & DROP ==================== */
+function tryAssign(pid, dateISO, table, role){
+  const p = findPerson(pid);
+  if (!p) return {ok:false, msg:'Άγνωστο πρόσωπο'};
+  if (p.excluded) return {ok:false, msg:'Εξαιρεμένο'};
+
+  if (table==='CENTAURUS' && role==='DRIVER'){
+    if (!isEligibleForSlot(p, {table:'CENTAURUS', role:'DRIVER'}))
+      return {ok:false, msg:'Δεν είναι επιλέξιμος για Κένταυρο'};
+  }
+  if (table.startsWith('CUSTOM_')){
+    const tblId = table.slice(7);
+    const tbl = state.customTables.find(t=>t.id===tblId);
+    if (tbl && tbl.eligible && tbl.eligible.size > 0 && !tbl.eligible.has(pid))
+      return {ok:false, msg:'Δεν είναι επιλέξιμος για αυτόν τον πίνακα'};
+  }
+
+  // Έλεγχος details (κείμενο/χρώμα Excel) - δίχτυ ασφαλείας
+  const info = state.details[`${pid}|${dateISO}`];
+  if (info){
+    const hasText = String(info.text || '').trim() !== '' && !info.manual;
+    const isRed = info.fill && isRedRGB(info.fill);
+    const isSigFill = info.fill && isSignificantFill(info.fill);
+    if (hasText || info.blocked || isRed || isSigFill)
+      return {ok:false, msg:'🔴 Υπάρχει κείμενο/χρώμα στο αρχικό Excel για αυτή την ημέρα'};
+  }
+
+  if (isBlocked(pid, dateISO))
+    return {ok:false, msg:'🔴 Μπλοκαρισμένη ημέρα'};
+
+  for (let delta=-1; delta<=1; delta++){
+    const d = addDaysISO(dateISO, delta);
+    if (d < state.monthStartISO || d > state.monthEndISO) continue;
+    if (isOccupiedExisting(pid, d))
+      return {ok:false, msg:'Σύγκρουση με υπάρχουσα υπηρεσία (D-1/D/D+1)'};
+  }
+
+  for (const delta of [-1, 1]){
+    const d = addDaysISO(dateISO, delta);
+    if (d < state.monthStartISO || d > state.monthEndISO) continue;
+    for (const k of Object.keys(state.grid)){
+      if (k.startsWith(d+'|') && state.grid[k]===pid)
+        return {ok:false, msg:'Σύγκρουση σε γειτονική ημέρα (D-1/D+1)'};
+    }
+  }
+
+  for (const k of Object.keys(state.grid)){
+    if (k.startsWith(dateISO+'|') && state.grid[k]===pid) delete state.grid[k];
+  }
+  state.grid[`${dateISO}|${table}|${role}`] = pid;
+  return {ok:true};
+}
+function unassignPersonOnDate(pid, dateISO){
+  for (const k of Object.keys(state.grid)){
+    if (k.startsWith(dateISO+'|') && state.grid[k]===pid) delete state.grid[k];
+  }
+}
+function handleDropOnCell(e, target){
+  e.preventDefault(); target.classList.remove('drag-over');
+  const pid = e.dataTransfer.getData('text/plain');
+  if (!pid) return;
+  const table = target.dataset.table, role = target.dataset.role, dateISO = target.dataset.date;
+  if (table==='RESERVES'){ unassignPersonOnDate(pid, dateISO); render(); toast(`Απελευθέρωση: ${personName(pid)}`,'success'); return; }
+  const r = tryAssign(pid, dateISO, table, role);
+  if (r.ok){ render(); toast(`Ανάθεση: ${personName(pid)}`,'success'); }
+  else { toast(r.msg,'error'); render(); }
+}
+
+/* ==================== RENDER ==================== */
+function render(){ refreshBlockPeople(); renderStaff(); renderCentaurusEligible(); renderCustomTables(); renderTables(); }
+
+function renderCentaurusEligible(){
+  const list = document.getElementById('centaurusEligibleList');
+  const count = document.getElementById('centaurusCount');
+  const n = state.centaurusEligible.size;
+  const drivers = state.people.filter(p=>p.can_drive).length;
+  count.textContent = n > 0 ? `${n}/${state.people.length}` : `${drivers} (οδηγοί)`;
+  list.innerHTML = '';
+  if (state.people.length===0){
+    list.innerHTML = '<div style="font-size:11.5px;color:#94a3b8;font-style:italic;padding:6px">Δεν υπάρχει προσωπικό.</div>';
+    return;
+  }
+  state.people.forEach(p=>{
+    const row = document.createElement('label');
+    row.className = 'eligible-row';
+    const checked = state.centaurusEligible.has(p.id);
+    row.innerHTML = `
+      <input type="checkbox" ${checked?'checked':''} data-pid="${esc(p.id)}">
+      <span class="elig-rank">${esc(p.rank||'')}</span>
+      <span class="elig-name">${esc(joinName(p) || p.id)}</span>
+      ${p.phone?'<span class="elig-phone">'+esc(p.phone)+'</span>':''}
+      ${p.can_drive?'<span class="elig-drv">🚗</span>':''}
+    `;
+    row.querySelector('input').addEventListener('change', e=>{
+      if (e.target.checked) state.centaurusEligible.add(p.id);
+      else state.centaurusEligible.delete(p.id);
+      saveToLocal(); renderCentaurusEligible();
+    });
+    list.appendChild(row);
+  });
+}
+function selectAllDrivers(){
+  state.people.forEach(p=>{ if (p.can_drive) state.centaurusEligible.add(p.id); });
+  saveToLocal(); renderCentaurusEligible();
+  toast(`Επιλέχθηκαν όλοι οι οδηγοί`,'success');
+}
+function clearCentaurusEligible(){
+  state.centaurusEligible.clear();
+  saveToLocal(); renderCentaurusEligible();
+  toast(`Καθαρίστηκε η λίστα Κένταυρου`,'info');
+}
+
+function renderCustomTables(){
+  const list = document.getElementById('customTablesList');
+  list.innerHTML = '';
+  if (state.customTables.length === 0){
+    list.innerHTML = '<div style="font-size:11.5px;color:#94a3b8;font-style:italic;padding:8px">Δεν υπάρχουν νέοι πίνακες.</div>';
+    return;
+  }
+  state.customTables.forEach(tbl=>{
+    const item = document.createElement('div');
+    item.className = 'custom-table-item' + (tbl.enabled?'':' disabled');
+    const fieldLabels = tbl.fields.map(f=>f.label).join(', ');
+    const eligCount = tbl.eligible ? tbl.eligible.size : 'όλοι';
+    item.innerHTML = `
+      <div class="ct-name">${esc(tbl.name)}</div>
+      <div class="ct-meta">Πεδία: ${esc(fieldLabels)} · Επιλέξιμοι: ${eligCount}</div>
+      <div class="ct-actions">
+        <button class="ct-toggle ${tbl.enabled?'':'off'}" data-action="toggle" data-id="${tbl.id}">${tbl.enabled?'✓ Ενεργός':'✗ Ανενεργός'}</button>
+        <button class="ct-delete" data-action="delete" data-id="${tbl.id}">🗑 Διαγραφή</button>
+      </div>
+    `;
+    item.querySelector('[data-action="toggle"]').addEventListener('click', ()=>{
+      tbl.enabled = !tbl.enabled; saveToLocal(); renderCustomTables();
+    });
+    item.querySelector('[data-action="delete"]').addEventListener('click', ()=>{
+      if (!confirm(`Διαγραφή πίνακα "${tbl.name}";`)) return;
+      const prefix = `CUSTOM_${tbl.id}`;
+      for (const k of Object.keys(state.grid)){
+        if (k.split('|')[1] === prefix) delete state.grid[k];
+      }
+      state.customTables = state.customTables.filter(t=>t.id!==tbl.id);
+      saveToLocal(); render();
+    });
+    list.appendChild(item);
+  });
+}
+
+function renderStaff(){
+  document.getElementById('staffCount').textContent = state.people.length;
+  const ul = document.getElementById('staffList');
+  ul.innerHTML = '';
+  if (state.people.length===0){
+    ul.innerHTML = '<li style="color:#94a3b8;font-style:italic;cursor:default;border-left-color:#64748b"><div class="staff-row">Δεν υπάρχει προσωπικό. Εισάγετε αρχείο ή προσθέστε.</div></li>';
+    return;
+  }
+  state.people.forEach(p=>{
+    const li = document.createElement('li');
+    li.dataset.id = p.id;
+    if (p.excluded) li.classList.add('excluded');
+    li.innerHTML = `
+      <div class="staff-row">
+        <span class="handle" title="Σύρε για αναδιάταξη">⋮⋮</span>
+        <input type="text" class="st-surname" value="${esc(p.surname||'')}" data-field="surname" placeholder="Επώνυμο" title="Επώνυμο">
+        <input type="text" class="st-name" value="${esc(p.name||'')}" data-field="name" placeholder="Όνομα" title="Όνομα">
+        <button class="drive ${p.can_drive?'on':'off'}" data-action="drive" title="Οδηγός: ${p.can_drive?'ΝΑΙ':'ΟΧΙ'}">🚗</button>
+        <button class="${p.excluded?'excl-on':'excl-off'}" data-action="exclude" title="${p.excluded?'Επαναφορά':'Εξαίρεση από πίνακες'}">${p.excluded?'↺':'⊘'}</button>
+        <button class="del" data-action="delete" title="Οριστική διαγραφή">🗑</button>
+      </div>
+      <div class="staff-row-2">
+        <input type="text" class="st-rank" value="${esc(p.rank||'')}" data-field="rank" placeholder="Βαθμός" title="Βαθμός">
+        <input type="text" class="st-phone" value="${esc(p.phone||'')}" data-field="phone" placeholder="Τηλέφωνο" title="Τηλέφωνο">
+      </div>`;
+    ul.appendChild(li);
+  });
+
+  ul.querySelectorAll('input[data-field]').forEach(inp=>{
+    inp.addEventListener('change', ()=>{
+      const id = inp.closest('li').dataset.id;
+      const p = findPerson(id); if (!p) return;
+      const field = inp.dataset.field;
+      if (field==='surname'){ p.surname = inp.value.trim().toUpperCase(); }
+      else if (field==='name'){ p.name = inp.value.trim().toUpperCase(); }
+      else if (field==='rank'){ p.rank = inp.value.trim(); }
+      else if (field==='phone'){ p.phone = inp.value.trim(); }
+      saveToLocal();
+      renderCentaurusEligible();
+      if (state.isGenerated) renderTables();
+    });
+  });
+
+  ul.querySelectorAll('button[data-action]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.closest('li').dataset.id;
+      const p = findPerson(id); if (!p) return;
+      const a = btn.dataset.action;
+      if (a==='drive'){ p.can_drive = !p.can_drive; }
+      else if (a==='exclude'){ p.excluded = !p.excluded; }
+      else if (a==='delete'){
+        if (!confirm(`Οριστική διαγραφή "${personFull(p.id)}";\nΘα αφαιρεθεί και από το πρόγραμμα.`)) return;
+        state.people = state.people.filter(x=>x.id!==id);
+        if (Array.isArray(state.programData)) state.programData = state.programData.filter(x=>x.pid!==id);
+        const newEx = new Set(); for (const e of state.existing){ if (!e.startsWith(id+'|')) newEx.add(e); } state.existing = newEx;
+        const newBl = new Set(); for (const b of state.blocked){ if (!b.startsWith(id+'|')) newBl.add(b); } state.blocked = newBl;
+        const newHt = new Set(); for (const h of state.centaurusHints){ if (!h.startsWith(id+'|')) newHt.add(h); } state.centaurusHints = newHt;
+        state.centaurusEligible.delete(id);
+        for (const tbl of state.customTables){ if (tbl.eligible) tbl.eligible.delete(id); }
+        for (const k of Object.keys(state.grid)){ if (state.grid[k]===id) delete state.grid[k]; }
+      }
+      saveToLocal(); render();
+    });
+  });
+
+  Sortable.create(ul, {
+    animation: 180, handle: '.handle',
+    onEnd: ()=>{
+      const ids = [...ul.children].map(li=>li.dataset.id).filter(Boolean);
+      const newArr = ids.map(id=>findPerson(id)).filter(Boolean);
+      if (newArr.length !== state.people.length) return;
+      state.people = newArr;
+      state.people.forEach((p, i)=>{ p.rank_order = i; });
+      saveToLocal();
+    }
+  });
+}
+
+function chipHTML(pid, cls){
+  const p = findPerson(pid);
+  if (!p) return '';
+  const {line1, line2} = formatPersonForChip(pid);
+  return `<span class="chip chip-${cls}" draggable="true" data-person="${esc(pid)}"
+    ondragstart="event.dataTransfer.setData('text/plain', this.dataset.person);event.dataTransfer.effectAllowed='move'"
+    title="${esc(formatPersonFull(p))}">
+    <span class="chip-line-1">${esc(line1)}</span>
+    ${line2 ? `<span class="chip-line-2">${esc(line2)}</span>` : ''}
+  </span>`;
+}
+
+function buildAspisTable(){
+  let html = `<div class="section-title t-aspis">🛡️ Πίνακας Άσπις <span class="badge">${state.dayList.length} ημέρες</span></div>`;
+  html += `<div class="table-wrap"><table class="grid t-aspis"><thead><tr>
+    <th style="width:110px">Ημ/νία</th><th style="width:70px">Ημέρα</th>
+    <th style="width:110px">Ρόλος</th><th>Στοιχεία</th>
+  </tr></thead><tbody>`;
+  for (const day of state.dayList){
+    const dayClass = day.day % 2 === 1 ? 'day-odd' : 'day-even';
+    const co = state.grid[`${day.dateISO}|ASPIS|CO_DRIVER`];
+    const drv = state.grid[`${day.dateISO}|ASPIS|DRIVER`];
+    html += `<tr class="${dayClass} ${day.isWeekend?'weekend':''}">
+      <td rowspan="2">${day.displayDate}</td><td rowspan="2">${day.weekday}</td>
+      <td class="role-cell role-co">ΣΥΝΟΔΗΓΟΣ</td>
+      <td><div class="cell-drag" data-date="${day.dateISO}" data-table="ASPIS" data-role="CO_DRIVER"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDropOnCell(event,this)">${co?chipHTML(co,'aspis'):''}</div></td>
+    </tr>
+    <tr class="${dayClass} day-end ${day.isWeekend?'weekend':''}">
+      <td class="role-cell role-drv">ΟΔΗΓΟΣ</td>
+      <td><div class="cell-drag" data-date="${day.dateISO}" data-table="ASPIS" data-role="DRIVER"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDropOnCell(event,this)">${drv?chipHTML(drv,'aspis'):''}</div></td>
+    </tr>`;
+  }
+  html += `</tbody></table></div>`;
+  return html;
+}
+function buildCentaurusTable(){
+  const eligCount = state.centaurusEligible.size > 0
+    ? state.centaurusEligible.size
+    : state.people.filter(p=>p.can_drive).length;
+  let html = `<div class="section-title t-centaurus">🐎 Πίνακας Κένταυρος <span class="badge">${state.dayList.length} ημέρες · ${eligCount} επιλέξιμοι</span></div>`;
+  html += `<div class="table-wrap"><table class="grid t-centaurus"><thead><tr>
+    <th style="width:110px">Ημ/νία</th><th style="width:70px">Ημέρα</th>
+    <th style="width:110px">Ρόλος</th><th>Στοιχεία</th>
+  </tr></thead><tbody>`;
+  for (const day of state.dayList){
+    const dayClass = day.day % 2 === 1 ? 'day-odd' : 'day-even';
+    const drv = state.grid[`${day.dateISO}|CENTAURUS|DRIVER`];
+    html += `<tr class="${dayClass} ${day.isWeekend?'weekend':''}">
+      <td rowspan="2">${day.displayDate}</td><td rowspan="2">${day.weekday}</td>
+      <td class="role-cell role-co">ΣΥΝΟΔΗΓΟΣ</td>
+      <td><span class="chip chip-placeholder">${CONSCRIPT_LABEL}</span></td>
+    </tr>
+    <tr class="${dayClass} day-end ${day.isWeekend?'weekend':''}">
+      <td class="role-cell role-drv">ΟΔΗΓΟΣ</td>
+      <td><div class="cell-drag" data-date="${day.dateISO}" data-table="CENTAURUS" data-role="DRIVER"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDropOnCell(event,this)">${drv?chipHTML(drv,'centaurus'):''}</div></td>
+    </tr>`;
+  }
+  html += `</tbody></table></div>`;
+  return html;
+}
+function buildCustomTable(tbl, idx){
+  const clsIdx = Math.min(idx, 4);
+  const tblKey = `CUSTOM_${tbl.id}`;
+  const nFields = tbl.fields.length;
+  const eligCount = tbl.eligible ? tbl.eligible.size : state.people.length;
+  let html = `<div class="section-title t-custom-${clsIdx}">✨ ${esc(tbl.name)} <span class="badge">${state.dayList.length} ημέρες · ${nFields} πεδία · ${eligCount} επιλέξιμοι</span></div>`;
+  html += `<div class="table-wrap"><table class="grid t-custom t-custom-${clsIdx}"><thead><tr>
+    <th style="width:110px">Ημ/νία</th><th style="width:70px">Ημέρα</th>
+    <th style="width:140px">Ρόλος</th><th>Στοιχεία</th>
+  </tr></thead><tbody>`;
+  for (const day of state.dayList){
+    const dayClass = day.day % 2 === 1 ? 'day-odd' : 'day-even';
+    tbl.fields.forEach((f, fi)=>{
+      const pid = state.grid[`${day.dateISO}|${tblKey}|${f.id}`];
+      const isFirst = fi === 0;
+      const isLast = fi === nFields - 1;
+      const chipCls = `custom-${clsIdx}`;
+      html += `<tr class="${dayClass} ${isLast?'day-end':''} ${day.isWeekend?'weekend':''}">`;
+      if (isFirst){
+        html += `<td rowspan="${nFields}">${day.displayDate}</td>
+                 <td rowspan="${nFields}">${day.weekday}</td>`;
+      }
+      html += `<td class="role-cell role-custom">${esc(f.label)}</td>
+        <td><div class="cell-drag" data-date="${day.dateISO}" data-table="${tblKey}" data-role="${f.id}"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handleDropOnCell(event,this)">${pid?chipHTML(pid, chipCls):''}</div></td>
+      </tr>`;
+    });
+  }
+  html += `</tbody></table></div>`;
+  return html;
+}
+function buildReservesTable(){
+  let html = `<div class="section-title t-reserves">⭐ Εφεδικοί ανά Ημέρα <span class="badge">${state.dayList.length} ημέρες</span></div>`;
+  html += `<div class="table-wrap"><table class="grid t-reserves"><thead><tr>
+    <th style="width:110px">Ημ/νία</th><th style="width:70px">Ημέρα</th>
+    <th>Εφεδικοί (διαθέσιμοι)</th>
+    <th style="width:280px">Στο αρχικό (υπηρεσία/🔴/hint)</th>
+  </tr></thead><tbody>`;
+  for (const day of state.dayList){
+    const reserves = computeReserves(day.dateISO);
+    const exItems = computeExistingOnDate(day.dateISO);
+    let exHtml = '—';
+    if (exItems.length > 0){
+      exHtml = exItems.map(it=>{
+        let badges = [];
+        if (it.hasService && it.details && it.details.text) badges.push(`<span class="text-badge">${esc(it.details.text)}</span>`);
+        if (it.hasService && !it.details?.text) badges.push(`<span class="text-badge">χρώμα</span>`);
+        if (it.blocked){ const clr = it.details?.fill ? ('#'+String(it.details.fill).replace(/^#/, '').slice(-6)) : '#ef4444'; const reason = it.details?.text ? ' '+esc(it.details.text) : ''; badges.push(`<span class="blocked-badge" style="background:${esc(clr)};color:#fff">⛔${reason}</span>`); }
+        if (it.hint) badges.push(`<span class="hint-badge">ΚΕΝΤ</span>`);
+        return `${esc(personName(it.pid))} ${badges.join('')}`;
+      }).join(' · ');
+    }
+    html += `<tr class="${day.isWeekend?'weekend':''}">
+      <td>${day.displayDate}</td><td>${day.weekday}</td>
+      <td><div class="reserves-cell" data-date="${day.dateISO}" data-table="RESERVES"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDropOnCell(event,this)">
+        ${reserves.map(p=>chipHTML(p.id,'reserve')).join('')}
+      </div></td>
+      <td class="existing-list">${exHtml}</td>
+    </tr>`;
+  }
+  html += `</tbody></table>
+    <div class="legend-bottom">
+      💡 <b>Υπόμνημα:</b>
+      <span class="text-badge">ΑΥΔΜ</span> = υπηρεσία στο αρχικό (μπλοκάρει D-1/D/D+1) ·
+      <span class="blocked-badge">⛔</span> = μπλοκάρισμα (μόνο αυτή την ημέρα) ·
+      <span class="hint-badge">ΚΕΝΤ</span> = hint Κένταυρος στο κείμενο
+    </div>
+  </div>`;
+  return html;
+}
+
+function renderTables(){
+  const container = document.getElementById('tablesContainer');
+  if (!state.isGenerated){
+    container.innerHTML = '<div class="empty-state">Εισάγετε αρχείο προγράμματος ή επιλέξτε μήνα και πατήστε <b>Δημιουργία</b>.</div>';
+    return;
+  }
+  const conflicts = findConflicts();
+  let html = '';
+  if (conflicts.length>0){
+    html += `<div class="conflict-bar">⚠ <span><b>Συγκρούσεις:</b> ${conflicts.map(esc).join(' · ')}</span></div>`;
+  }
+  html += buildAspisTable();
+  html += buildCentaurusTable();
+  state.customTables.forEach((tbl, idx)=>{ if (tbl.enabled) html += buildCustomTable(tbl, idx); });
+  html += buildReservesTable();
+  container.innerHTML = html;
+}
+
+function findConflicts(){
+  const out = [];
+  const byPerson = new Map();
+  const sameDayDups = new Map();
+  for (const k of Object.keys(state.grid)){
+    const pid = state.grid[k];
+    if (!pid) continue;
+    const [dateISO] = k.split('|');
+    if (!byPerson.has(pid)) byPerson.set(pid, new Set());
+    byPerson.get(pid).add(dateISO);
+    const key = `${pid}|${dateISO}`;
+    sameDayDups.set(key, (sameDayDups.get(key)||0) + 1);
+  }
+  for (const [key, count] of sameDayDups.entries()){
+    if (count > 1){
+      const [pid, dateISO] = key.split('|');
+      out.push(`🔴 ${personName(pid)}: ${dateISO} (×${count} ίδια μέρα!)`);
+    }
+  }
+  for (const [pid, datesSet] of byPerson.entries()){
+    const dates = [...datesSet].sort();
+    for (let i=1;i<dates.length;i++){
+      const d1 = fromISO(dates[i-1]), d2 = fromISO(dates[i]);
+      const diff = Math.round((d2-d1)/(1000*60*60*24));
+      if (diff<=1) out.push(`${personName(pid)}: ${dates[i-1]} & ${dates[i]}`);
+    }
+  }
+  return out;
+}
+
+/* ==================== CUSTOM TABLES MODAL ==================== */
+function openNewTableModal(){
+  document.getElementById('newTblName').value = '';
+  document.getElementById('newTblFields').value = '';
+  const c = document.getElementById('newTblEligible');
+  c.innerHTML = '';
+  state.people.forEach(p=>{
+    const lbl = document.createElement('label');
+    lbl.innerHTML = `<input type="checkbox" value="${esc(p.id)}"> ${esc(personFull(p.id))}${p.phone?' · <span style="color:#64748b">'+esc(p.phone)+'</span>':''}`;
+    c.appendChild(lbl);
+  });
+  document.getElementById('modalNewTable').classList.add('show');
+}
+function closeNewTableModal(){ document.getElementById('modalNewTable').classList.remove('show'); }
+function saveNewTable(){
+  const name = document.getElementById('newTblName').value.trim();
+  if (!name){ toast('Δώσε όνομα πίνακα','error'); return; }
+  const fieldsRaw = document.getElementById('newTblFields').value.trim();
+  if (!fieldsRaw){ toast('Δώσε τουλάχιστον ένα πεδίο','error'); return; }
+  const fieldLabels = fieldsRaw.split(',').map(s=>s.trim()).filter(Boolean);
+  if (fieldLabels.length === 0){ toast('Δώσε τουλάχιστον ένα πεδίο','error'); return; }
+  const fields = fieldLabels.map((label, i)=>({ id: `f${i+1}_${Date.now().toString(36)}`, label }));
+  const checks = document.querySelectorAll('#newTblEligible input[type=checkbox]:checked');
+  let eligible = null;
+  if (checks.length > 0 && checks.length < state.people.length){
+    eligible = new Set([...checks].map(cb=>cb.value));
+  }
+  state.customTableCounter++;
+  const tbl = { id: `t${state.customTableCounter}_${Date.now().toString(36)}`, name, fields, eligible, enabled: true };
+  state.customTables.push(tbl);
+  saveToLocal(); closeNewTableModal(); render();
+  toast(`Πίνακας "${name}" δημιουργήθηκε`,'success');
+}
+
+/* ==================== LOCAL STORAGE ==================== */
+function saveToLocal(){
+  try{
+    localStorage.setItem('programma_state_v4', JSON.stringify({
+      people: state.people,
+      existing: [...state.existing], blocked: [...state.blocked],
+      details: state.details,
+      globalBlockRules: state.globalBlockRules,
+      programData: state.programData,
+      centaurusHints: [...state.centaurusHints],
+      centaurusEligible: [...state.centaurusEligible],
+      customTables: state.customTables.map(t=>({...t, eligible: t.eligible ? [...t.eligible] : null})),
+      grid: state.grid, year: state.year, month: state.month,
+      isGenerated: state.isGenerated, customTableCounter: state.customTableCounter,
+      nextPersonId: nextPersonId
+    }));
+  }catch(e){
+    console.error('Αποτυχία αποθήκευσης.', e);
+    toast('Δεν ήταν δυνατή η αποθήκευση.','error');
+  }
+}
+function loadFromLocal(){
+  try{
+    const s = localStorage.getItem('programma_state_v4');
+    if (!s) return;
+    const d = JSON.parse(s);
+    state.people = (d.people || []).map(p=>({
+      id: p.id, rank: p.rank||'', surname: p.surname||'', name: p.name||'',
+      phone: p.phone||'', rank_order: p.rank_order||0,
+      can_drive: !!p.can_drive, excluded: !!p.excluded
+    }));
+    state.existing = new Set(d.existing || []);
+    state.blocked = new Set(d.blocked || []);
+    state.details = d.details || {};
+    state.programData = Array.isArray(d.programData) ? d.programData : null;
+    state.globalBlockRules = d.globalBlockRules || { colorEnabled:false, color:'#ff0000', textEnabled:false, text:'', textMode:'contains' };
+    state.centaurusHints = new Set(d.centaurusHints || []);
+    state.centaurusEligible = new Set(d.centaurusEligible || []);
+    state.customTables = (d.customTables || []).map(t=>({...t, eligible: t.eligible ? new Set(t.eligible) : null}));
+    state.grid = d.grid || {};
+    state.year = d.year || 2026; state.month = d.month || 10;
+    state.isGenerated = d.isGenerated || false;
+    state.customTableCounter = d.customTableCounter || 0;
+    nextPersonId = d.nextPersonId || (state.people.length + 1);
+    if (state.isGenerated) refreshDays();
+    syncGlobalBlockRulesUI();
+  }catch(e){ console.error(e); }
+}
+function refreshDays(){
+  const m = buildMonthDays(state.year, state.month);
+  state.dayList = m.days;
+  state.monthStartISO = m.startISO;
+  state.monthEndISO = m.endISO;
+  rebuildImportedSchedule();
+}
+function rebuildImportedSchedule(){
+  if (!Array.isArray(state.programData)) return;
+  const manualBlocks = [...state.blocked]
+    .filter(key => state.details[key]?.manual)
+    .map(key => ({key, info:state.details[key]}));
+  state.existing = new Set();
+  state.blocked = new Set();
+  state.details = {};
+  state.centaurusHints = new Set();
+
+  for (const person of state.programData){
+    if (!findPerson(person.pid)) continue;
+    for (const dayNum of person.services || []){
+      const day = state.dayList[dayNum-1];
+      if (day) state.existing.add(`${person.pid}|${day.dateISO}`);
+    }
+    for (const dayNum of person.blocked || []){
+      const day = state.dayList[dayNum-1];
+      if (day) state.blocked.add(`${person.pid}|${day.dateISO}`);
+    }
+    for (const dayNum of person.hints || []){
+      const day = state.dayList[dayNum-1];
+      if (day) state.centaurusHints.add(`${person.pid}|${day.dateISO}`);
+    }
+    for (const [dayNumText, info] of Object.entries(person.details || {})){
+      const day = state.dayList[Number(dayNumText)-1];
+      if (day) state.details[`${person.pid}|${day.dateISO}`] = info;
+    }
+  }
+  for (const {key, info} of manualBlocks){
+    const [pid] = key.split('|');
+    if (!findPerson(pid)) continue;
+    state.blocked.add(key);
+    state.details[key] = info;
+  }
+}
+
+/* ==================== MANUAL DAY BLOCKING ==================== */
+function refreshBlockPeople(){
+  const sel = document.getElementById('blockPerson');
+  if (!sel) return;
+  const previous = sel.value;
+  sel.innerHTML = '<option value="">— Επιλογή ατόμου —</option>' + state.people
+    .slice().sort((a,b)=>(a.surname+' '+a.name).localeCompare(b.surname+' '+b.name,'el'))
+    .map(p=>`<option value="${esc(p.id)}">${esc(formatPersonFull(p))}</option>`).join('');
+  if (state.people.some(p=>p.id===previous)) sel.value = previous;
+}
+function applyManualBlock(remove=false){
+  const pid = document.getElementById('blockPerson').value;
+  const dateISO = document.getElementById('blockDate').value;
+  if (!pid || !dateISO){ toast('Επίλεξε άτομο και ημερομηνία','error'); return; }
+  const key = `${pid}|${dateISO}`;
+  if (remove){
+    state.blocked.delete(key);
+    if (state.details[key]?.blocked) delete state.details[key];
+    rebuildImportedSchedule();
+    saveToLocal(); render();
+    toast('Έγινε άρση μπλοκαρίσματος','success');
+    return;
+  }
+  state.blocked.add(key);
+  unassignPersonOnDate(pid, dateISO);
+  const reason = document.getElementById('blockReason').value.trim();
+  const color = document.getElementById('blockColor').value || '#ef4444';
+  state.details[key] = {text:reason, fill:color.replace('#','').toUpperCase(), blocked:true, manual:true};
+  saveToLocal(); render();
+  toast(`${personName(pid)} αποκλείστηκε για ${dateISO}`,'success');
+}
+document.getElementById('btnApplyBlock').addEventListener('click', ()=>applyManualBlock(false));
+document.getElementById('btnRemoveBlock').addEventListener('click', ()=>applyManualBlock(true));
+
+/* ==================== IMPORT EVENTS ==================== */
+document.getElementById('fileProgram').addEventListener('change', async e=>{
+  const file = e.target.files[0]; if (!file) return;
+  if (!/\.xlsx$/i.test(file.name)){
+    toast('Υποστηρίζονται μόνο αρχεία Excel .xlsx.','error');
+    e.target.value = '';
+    return;
+  }
+  try{
+    const buf = await file.arrayBuffer();
+    const targetDate = {
+      year: Number(document.getElementById('year').value),
+      month: Number(document.getElementById('month').value)
+    };
+    const parsed = await parseProgram(buf, state.globalBlockRules, targetDate);
+    state.year = targetDate.year; state.month = targetDate.month;
+    document.getElementById('year').value = state.year;
+    document.getElementById('month').value = state.month;
+    refreshDays();
+    document.getElementById('blockDate').value = state.monthStartISO;
+
+    const existingByKey = new Map();
+    state.people.forEach(p => { existingByKey.set(personKey(p.surname, p.name), p); });
+
+    const newPeople = parsed.people.map((p, i) => {
+      const key = personKey(p.surname, p.name);
+      const ex = existingByKey.get(key);
+      return {
+        id: ex ? ex.id : generatePersonId(),
+        rank: p.rank || (ex?.rank || ''),
+        surname: p.surname,
+        name: p.name,
+        phone: ex?.phone || '',
+        rank_order: i,
+        can_drive: ex?.can_drive || false,
+        excluded: ex?.excluded || false
+      };
+    });
+
+    state.people = newPeople;
+    state.grid = {};
+    state.rotationPointers = {};
+    state.programData = parsed.people.map((person, i) => ({
+      pid:state.people[i].id,
+      services:[...person.services],
+      blocked:[...person.blocked],
+      hints:[...person.hints],
+      details:person.details
+    }));
+    rebuildImportedSchedule();
+
+    state.isGenerated = false;
+    saveToLocal(); render();
+    setStatus(`Φορτώθηκε: ${state.month}/${state.year}`);
+    toast(`Εισήχθη ${GREEK_MONTHS[state.month]} ${state.year} · ${parsed.people.length} άτομα · ${state.existing.size} υπηρεσίες · 🔴 ${state.blocked.size} μπλοκ`, 'success');
+  }catch(err){ console.error(err); toast('Σφάλμα: '+err.message,'error'); }
+  e.target.value = '';
+});
+
+document.getElementById('fileStaff').addEventListener('change', async e=>{
+  const file = e.target.files[0]; if (!file) return;
+  try{
+    const buf = await file.arrayBuffer();
+    const parsed = parseStaff(buf);
+    if (parsed.length === 0){ toast('Δεν βρέθηκε προσωπικό στο αρχείο','error'); return; }
+
+    let matched = 0, added = 0;
+    const maxRank = state.people.reduce((m,p)=>Math.max(m,p.rank_order||0), -1);
+
+    for (const sp of parsed){
+      const match = state.people.find(p =>
+        personKey(p.surname, p.name) === personKey(sp.surname, sp.name)
+      );
+      if (match){
+        if (sp.phone) match.phone = sp.phone;
+        if (sp.rank) match.rank = sp.rank;
+        if (sp.can_drive) match.can_drive = true;
+        if (sp.excluded) match.excluded = true;
+        matched++;
+      } else {
+        state.people.push({
+          id: generatePersonId(),
+          rank: sp.rank,
+          surname: sp.surname,
+          name: sp.name,
+          phone: sp.phone,
+          rank_order: maxRank + 1 + added,
+          can_drive: sp.can_drive,
+          excluded: sp.excluded
+        });
+        added++;
+      }
+    }
+
+    saveToLocal(); render();
+    const withPhone = state.people.filter(p=>p.phone).length;
+    toast(`✓ ${matched} ενημερώθηκαν · ${added} νέα · ${withPhone} με τηλέφωνο`, 'success');
+  }catch(err){ console.error(err); toast('Σφάλμα: '+err.message,'error'); }
+  e.target.value = '';
+});
+
+document.getElementById('btnAddPerson').addEventListener('click', ()=>{
+  const full = prompt('Ονοματεπώνυμο (Επώνυμο Όνομα):');
+  if (!full || !full.trim()) return;
+  const parts = full.trim().split(/\s+/);
+  const surname = parts[0].toUpperCase();
+  const name = parts.slice(1).join(' ').toUpperCase();
+  const maxRank = state.people.reduce((m,p)=>Math.max(m,p.rank_order||0), -1);
+  state.people.push({
+    id: generatePersonId(),
+    rank: '', surname, name, phone: '',
+    rank_order: maxRank + 1,
+    can_drive: false, excluded: false
+  });
+  saveToLocal(); render();
+});
+
+document.getElementById('btnClearAll').addEventListener('click', ()=>{
+  if (!confirm('Καθαρισμός όλων;')) return;
+  state.people=[]; state.existing=new Set(); state.blocked=new Set();
+  state.details={}; state.centaurusHints=new Set(); state.centaurusEligible=new Set();
+  state.customTables=[]; state.grid={}; state.rotationPointers={};
+  state.programData=null;
+  state.globalBlockRules={colorEnabled:false,color:'#ff0000',textEnabled:false,text:'',textMode:'contains'};
+  syncGlobalBlockRulesUI();
+  state.isGenerated=false; state.customTableCounter=0; nextPersonId=1;
+  localStorage.removeItem('programma_state_v4');
+  render(); setStatus('Καθαρίστηκε');
+});
+
+document.getElementById('btnGenerate').addEventListener('click', ()=>{
+  state.year = parseInt(document.getElementById('year').value)||2026;
+  state.month = parseInt(document.getElementById('month').value)||10;
+  if (state.month<1||state.month>12){ toast('Μήνας 1-12','error'); return; }
+  refreshDays();
+  if (state.people.length===0){ toast('Δεν υπάρχει προσωπικό','error'); return; }
+  generateSchedule(); saveToLocal(); render();
+  const conflicts = findConflicts();
+  const missing = state.dayList.flatMap(day=>{
+    const slots = getAllSlots();
+    return slots.filter(s=>!state.grid[`${day.dateISO}|${s.table}|${s.role}`]).map(s=>`${day.displayDate} ${s.table}/${s.label}`);
+  });
+  setStatus(`✓ ${conflicts.length} συγκρ. · ${missing.length} κενά · 🔴 ${state.blocked.size} μπλοκ`);
+  toast(`Πρόγραμμα ${GREEK_MONTHS[state.month]} ${state.year} έτοιμο (${state.people.length} άτομα)`, 'success');
+});
+
+function changeScheduleDate(){
+  const year = Number(document.getElementById('year').value);
+  const month = Number(document.getElementById('month').value);
+  if (!Number.isInteger(year) || year<1900 || year>9999 || !Number.isInteger(month) || month<1 || month>12){
+    toast('Συμπλήρωσε έγκυρο μήνα και έτος.','error');
+    return;
+  }
+  state.year = year;
+  state.month = month;
+  refreshDays();
+  const blockDate = document.getElementById('blockDate');
+  if (blockDate && (blockDate.value < state.monthStartISO || blockDate.value > state.monthEndISO))
+    blockDate.value = state.monthStartISO;
+  state.grid = {};
+  state.rotationPointers = {};
+  state.isGenerated = false;
+  saveToLocal();
+  renderTables();
+  if (!Array.isArray(state.programData) && state.existing.size)
+    toast('Εισήγαγε ξανά το αρχικό Excel για να αντιστοιχιστούν σωστά οι παλιές υπηρεσίες στις νέες ημερομηνίες.','info');
+}
+document.getElementById('year').addEventListener('change', changeScheduleDate);
+document.getElementById('month').addEventListener('change', changeScheduleDate);
+document.getElementById('btnNewTable').addEventListener('click', openNewTableModal);
+document.getElementById('modalNewTable').addEventListener('click', e=>{ if (e.target.id==='modalNewTable') closeNewTableModal(); });
+
+/* ==================== EXPORT EXCEL ==================== */
+async function exportExcel(){
+  if (!state.isGenerated){ toast('Δεν υπάρχει πρόγραμμα','error'); return; }
+  const removedInvalid = removeInvalidExistingAssignments();
+  const removedByDetails = validateAssignmentsAgainstDetails();
+  if (removedInvalid || removedByDetails){ saveToLocal(); renderTables(); toast(`Πριν την εξαγωγή αφαιρέθηκαν ${removedInvalid + removedByDetails} μη επιτρεπτές αναθέσεις.`, 'error'); }
+  setStatus('Δημιουργία Excel...');
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Πρόγραμμα Υπηρεσιών';
+  const thinBorder = {top:{style:'thin',color:{argb:'FFBFBFBF'}},left:{style:'thin',color:{argb:'FFBFBFBF'}},bottom:{style:'thin',color:{argb:'FFBFBFBF'}},right:{style:'thin',color:{argb:'FFBFBFBF'}}};
+
+  function styleRow(row, cols, fillARGB){
+    for (let i=1;i<=cols;i++){
+      const c = row.getCell(i);
+      c.border = thinBorder;
+      c.alignment = {horizontal:'center', vertical:'middle', wrapText:true};
+      if (fillARGB) c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:fillARGB}};
+    }
+  }
+  function styleHeader(row, cols, fillARGB){
+    row.font = {bold:true, color:{argb:'FFFFFFFF'}, size:11};
+    row.fill = {type:'pattern', pattern:'solid', fgColor:{argb:fillARGB}};
+    row.alignment = {horizontal:'center', vertical:'middle', wrapText:true};
+    row.height = 28;
+    for (let i=1;i<=cols;i++) row.getCell(i).border = thinBorder;
+  }
+
+  function buildBuiltInSheet(name, title, table, headerARGB, bodyFillARGB, placeholderCo=false){
+    const ws = wb.addWorksheet(name, {views:[{state:'frozen', ySplit:2}]});
+    ws.columns = [{width:14},{width:8},{width:14},{width:48}];
+    ws.mergeCells('A1:D1');
+    ws.getCell('A1').value = title;
+    ws.getCell('A1').font = {bold:true, size:14, color:{argb:headerARGB}};
+    ws.getCell('A1').alignment = {horizontal:'center', vertical:'middle'};
+    ws.getRow(1).height = 28;
+    const hdr = ws.addRow(['Ημερομηνία','Ημέρα','Ρόλος','Στοιχεία']);
+    styleHeader(hdr, 4, headerARGB);
+
+    let r = 3;
+    state.dayList.forEach(day=>{
+      const co = state.grid[`${day.dateISO}|${table}|CO_DRIVER`];
+      const drv = state.grid[`${day.dateISO}|${table}|DRIVER`];
+      const coLabel = placeholderCo ? CONSCRIPT_LABEL : (co ? formatPersonFull(findPerson(co)) : '—');
+      const drvLabel = drv ? formatPersonFull(findPerson(drv)) : '—';
+
+      const rowCo = ws.getRow(r);
+      rowCo.values = [day.displayDate, day.weekday, 'ΣΥΝΟΔΗΓΟΣ', coLabel];
+      styleRow(rowCo, 4, bodyFillARGB);
+      rowCo.height = 22;
+
+      const rowDrv = ws.getRow(r+1);
+      rowDrv.values = ['', '', 'ΟΔΗΓΟΣ', drvLabel];
+      styleRow(rowDrv, 4, bodyFillARGB);
+      rowDrv.height = 22;
+
+      ws.mergeCells(`A${r}:A${r+1}`);
+      ws.mergeCells(`B${r}:B${r+1}`);
+      ws.getCell(`A${r}`).value = day.displayDate;
+      ws.getCell(`A${r}`).alignment = {horizontal:'center', vertical:'middle', wrapText:true};
+      ws.getCell(`A${r}`).border = thinBorder;
+      ws.getCell(`A${r}`).font = {bold:true};
+      ws.getCell(`B${r}`).value = day.weekday;
+      ws.getCell(`B${r}`).alignment = {horizontal:'center', vertical:'middle'};
+      ws.getCell(`B${r}`).border = thinBorder;
+      if (day.isWeekend) ws.getCell(`B${r}`).font = {bold:true, color:{argb:'FFB91C1C'}};
+      ws.getCell(`C${r}`).font = {bold:true, color:{argb:'FF1D4ED8'}};
+      ws.getCell(`C${r+1}`).font = {bold:true, color:{argb:'FF7C3AED'}};
+      r += 2;
+    });
+  }
+
+  function buildCustomSheet(tbl){
+    const ws = wb.addWorksheet(tbl.name.substring(0,31), {views:[{state:'frozen', ySplit:2}]});
+    ws.columns = [{width:14},{width:8},{width:20},{width:48}];
+    ws.mergeCells('A1:D1');
+    ws.getCell('A1').value = `${GREEK_MONTHS[state.month]} ${state.year} — ${tbl.name}`;
+    ws.getCell('A1').font = {bold:true, size:14, color:{argb:'FF0D9488'}};
+    ws.getCell('A1').alignment = {horizontal:'center', vertical:'middle'};
+    ws.getRow(1).height = 28;
+    const hdr = ws.addRow(['Ημερομηνία','Ημέρα','Ρόλος','Στοιχεία']);
+    styleHeader(hdr, 4, 'FF14B8A6');
+    let r = 3;
+    const nF = tbl.fields.length;
+    state.dayList.forEach(day=>{
+      tbl.fields.forEach((f, fi)=>{
+        const pid = state.grid[`${day.dateISO}|CUSTOM_${tbl.id}|${f.id}`];
+        const row = ws.getRow(r);
+        if (fi === 0) row.values = [day.displayDate, day.weekday, f.label, pid?formatPersonFull(findPerson(pid)):'—'];
+        else row.values = ['', '', f.label, pid?formatPersonFull(findPerson(pid)):'—'];
+        styleRow(row, 4, 'FFF0FDFA');
+        row.height = 22;
+        row.getCell(3).font = {bold:true, color:{argb:'FF0D9488'}};
+        r++;
+      });
+      if (nF > 1){
+        ws.mergeCells(`A${r-nF}:A${r-1}`);
+        ws.mergeCells(`B${r-nF}:B${r-1}`);
+        ws.getCell(`A${r-nF}`).value = day.displayDate;
+        ws.getCell(`A${r-nF}`).alignment = {horizontal:'center', vertical:'middle', wrapText:true};
+        ws.getCell(`A${r-nF}`).border = thinBorder;
+        ws.getCell(`A${r-nF}`).font = {bold:true};
+        ws.getCell(`B${r-nF}`).value = day.weekday;
+        ws.getCell(`B${r-nF}`).alignment = {horizontal:'center', vertical:'middle'};
+        ws.getCell(`B${r-nF}`).border = thinBorder;
+        if (day.isWeekend) ws.getCell(`B${r-nF}`).font = {bold:true, color:{argb:'FFB91C1C'}};
+      }
+    });
+  }
+
+  buildBuiltInSheet('Πίνακας Άσπις', `${GREEK_MONTHS[state.month]} ${state.year} — Άσπις`, 'ASPIS', 'FF2563EB', 'FFDBEAFE', false);
+  buildBuiltInSheet('Πίνακας Κένταυρος', `${GREEK_MONTHS[state.month]} ${state.year} — Κένταυρος`, 'CENTAURUS', 'FF059669', 'FFDCFCE7', true);
+  state.customTables.forEach(tbl=>{ if (tbl.enabled) buildCustomSheet(tbl); });
+
+  const wsR = wb.addWorksheet('Εφεδικοί', {views:[{state:'frozen', ySplit:2}]});
+  wsR.columns = [{width:14},{width:8},{width:70},{width:40}];
+  wsR.mergeCells('A1:D1');
+  wsR.getCell('A1').value = `${GREEK_MONTHS[state.month]} ${state.year} — Εφεδικοί`;
+  wsR.getCell('A1').font = {bold:true, size:14, color:{argb:'FFD97706'}};
+  wsR.getCell('A1').alignment = {horizontal:'center', vertical:'middle'};
+  wsR.getRow(1).height = 28;
+  const hdrR = wsR.addRow(['Ημερομηνία','Ημέρα','Εφεδικοί','Στο αρχικό']);
+  styleHeader(hdrR, 4, 'FFD97706');
+  state.dayList.forEach(day=>{
+    const reserves = computeReserves(day.dateISO).map(p=>formatPersonFull(p)).join(' | ') || '—';
+    const exItems = computeExistingOnDate(day.dateISO);
+    const exStr = exItems.length===0 ? '—' : exItems.map(it=>{
+      const parts = [personName(it.pid)];
+      if (it.hasService && it.details?.text) parts.push(`[${it.details.text}]`);
+      if (it.hasService && !it.details?.text) parts.push('[χρώμα]');
+      if (it.blocked) parts.push('[🔴]');
+      if (it.hint) parts.push('[ΚΕΝΤ]');
+      return parts.join(' ');
+    }).join(', ');
+    const row = wsR.addRow([day.displayDate, day.weekday, reserves, exStr]);
+    row.alignment = {horizontal:'center', vertical:'middle', wrapText:true};
+    for (let i=1;i<=4;i++) row.getCell(i).border = thinBorder;
+    row.getCell(3).fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FFFEF3C7'}};
+  });
+
+  const wsS = wb.addWorksheet('Σύνοψη');
+  wsS.columns = [{width:18},{width:16},{width:16},{width:14},{width:14},{width:10},{width:10},{width:28}];
+  wsS.mergeCells('A1:H1');
+  wsS.getCell('A1').value = `${GREEK_MONTHS[state.month]} ${state.year} — Σύνοψη`;
+  wsS.getCell('A1').font = {bold:true, size:14, color:{argb:'FF7C3AED'}};
+  wsS.getCell('A1').alignment = {horizontal:'center', vertical:'middle'};
+  const hdrS = wsS.addRow(['ΒΑΘΜΟΣ','ΕΠΩΝΥΜΟ','ΟΝΟΜΑ','ΤΗΛΕΦΩΝΟ','ΣΥΝΟΛΟ','ΚΕΝΤ','ΟΔΗΓΟΣ','ΑΝΑΛΥΣΗ']);
+  styleHeader(hdrS, 8, 'FF7C3AED');
+
+  const counts = {}; const roleCounts = {};
+  for (const k of Object.keys(state.grid)){
+    const pid = state.grid[k];
+    if (!pid) continue;
+    counts[pid] = (counts[pid]||0)+1;
+    const [dateISO, table, role] = k.split('|');
+    roleCounts[pid] = roleCounts[pid] || {};
+    const key = table.startsWith('CUSTOM_')
+      ? `${state.customTables.find(t=>t.id===table.slice(7))?.name||table}/${role}`
+      : `${table}/${role}`;
+    roleCounts[pid][key] = (roleCounts[pid][key]||0)+1;
+  }
+  const sorted = [...state.people].sort((a,b)=>a.rank_order-b.rank_order);
+  sorted.forEach(p=>{
+    const analysis = roleCounts[p.id] ? Object.entries(roleCounts[p.id]).map(([k,v])=>`${k}:${v}`).join(', ') : '—';
+    const centCount = Object.keys(roleCounts[p.id]||{}).filter(k=>k.startsWith('CENTAURUS')).reduce((s,k)=>s+roleCounts[p.id][k],0);
+    const row = wsS.addRow([p.rank||'—', p.surname||'—', p.name||'—', p.phone||'—', counts[p.id]||0, centCount, p.can_drive?'ΝΑΙ':'ΟΧΙ', analysis]);
+    row.alignment = {horizontal:'center', vertical:'middle'};
+    for (let i=1;i<=8;i++) row.getCell(i).border = thinBorder;
+  });
+
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  downloadBlob(blob, `ΠΡΟΓΡΑΜΜΑ_${pad2(state.month)}-${state.year}.xlsx`);
+  setStatus('Έτοιμο'); toast('Εξήχθη Excel','success');
+}
+
+/* ==================== EXPORT WORD ==================== */
+async function exportWord(){
+  if (!state.isGenerated){ toast('Δεν υπάρχει πρόγραμμα','error'); return; }
+  const removedInvalid = removeInvalidExistingAssignments();
+  const removedByDetails = validateAssignmentsAgainstDetails();
+  if (removedInvalid || removedByDetails){ saveToLocal(); renderTables(); toast(`Πριν την εξαγωγή αφαιρέθηκαν ${removedInvalid + removedByDetails} μη επιτρεπτές αναθέσεις.`, 'error'); }
+  setStatus('Δημιουργία Word...');
+  const D = window.docx;
+  const {Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, AlignmentType, HeadingLevel, WidthType, ShadingType, BorderStyle} = D;
+  const cellBorder = {
+    top:{style:BorderStyle.SINGLE, size:4, color:'CBD5E1'},
+    bottom:{style:BorderStyle.SINGLE, size:4, color:'CBD5E1'},
+    left:{style:BorderStyle.SINGLE, size:4, color:'CBD5E1'},
+    right:{style:BorderStyle.SINGLE, size:4, color:'CBD5E1'}
+  };
+  function P(text, opts={}){
+    return new Paragraph({
+      alignment: AlignmentType.CENTER,
+      children:[new TextRun({text: String(text||''), size: opts.size||18, bold: !!opts.bold, italics: !!opts.italic, color: opts.color||'1E293B'})]
+    });
+  }
+  function HCell(text, fill){
+    return new TableCell({
+      children:[new Paragraph({alignment:AlignmentType.CENTER, children:[new TextRun({text, bold:true, color:'FFFFFF', size:20})]})],
+      shading:{type:ShadingType.CLEAR, fill, color:'auto'}, borders: cellBorder
+    });
+  }
+  function BCell(text, opts={}){
+    return new TableCell({
+      children:[P(text, opts)],
+      shading: opts.fill ? {type:ShadingType.CLEAR, fill:opts.fill, color:'auto'} : undefined,
+      borders: cellBorder
+    });
+  }
+  function makeBuiltInTable(table, placeholderCo){
+    const headerFill = table==='ASPIS' ? '2563EB' : '059669';
+    const bodyFill = table==='ASPIS' ? 'DBEAFE' : 'DCFCE7';
+    const coColor = table==='ASPIS' ? '1D4ED8' : '047857';
+    const drvColor = table==='ASPIS' ? '7C3AED' : 'B45309';
+    const rows = [new TableRow({children:[HCell('Ημερομηνία',headerFill),HCell('Ημέρα',headerFill),HCell('Ρόλος',headerFill),HCell('Στοιχεία',headerFill)]})];
+    state.dayList.forEach(day=>{
+      const co = state.grid[`${day.dateISO}|${table}|CO_DRIVER`];
+      const drv = state.grid[`${day.dateISO}|${table}|DRIVER`];
+      const coText = placeholderCo ? CONSCRIPT_LABEL : (co ? formatPersonFull(findPerson(co)) : '—');
+      const drvText = drv ? formatPersonFull(findPerson(drv)) : '—';
+      rows.push(new TableRow({children:[
+        new TableCell({children:[P(day.displayDate,{bold:true})],rowSpan:2,borders:cellBorder,shading:{type:ShadingType.CLEAR,fill:'EEF2F7',color:'auto'},verticalAlign:'center'}),
+        new TableCell({children:[P(day.weekday,{bold:day.isWeekend,color:day.isWeekend?'B91C1C':'1E293B'})],rowSpan:2,borders:cellBorder,shading:{type:ShadingType.CLEAR,fill:'EEF2F7',color:'auto'},verticalAlign:'center'}),
+        BCell('ΣΥΝΟΔΗΓΟΣ',{bold:true,color:coColor,fill:'EFF6FF',size:16}),
+        BCell(coText,{fill:placeholderCo?'E5E7EB':bodyFill,italic:placeholderCo,color:placeholderCo?'475569':'1E293B'})
+      ]}));
+      rows.push(new TableRow({children:[
+        BCell('ΟΔΗΓΟΣ',{bold:true,color:drvColor,fill:'FAF5FF',size:16}),
+        BCell(drvText,{fill:bodyFill})
+      ]}));
+    });
+    return new Table({rows, width:{size:100, type:WidthType.PERCENTAGE}});
+  }
+
+  function makeCustomTable(tbl){
+    const rows = [new TableRow({children:[HCell('Ημερομηνία','14B8A6'),HCell('Ημέρα','14B8A6'),HCell('Ρόλος','14B8A6'),HCell('Στοιχεία','14B8A6')]})];
+    const nF = tbl.fields.length;
+    state.dayList.forEach(day=>{
+      tbl.fields.forEach((f, fi)=>{
+        const pid = state.grid[`${day.dateISO}|CUSTOM_${tbl.id}|${f.id}`];
+        const txt = pid ? formatPersonFull(findPerson(pid)) : '—';
+        const cells = [];
+        if (fi === 0){
+          cells.push(new TableCell({children:[P(day.displayDate,{bold:true})],rowSpan:nF,borders:cellBorder,shading:{type:ShadingType.CLEAR,fill:'EEF2F7',color:'auto'},verticalAlign:'center'}));
+          cells.push(new TableCell({children:[P(day.weekday,{bold:day.isWeekend,color:day.isWeekend?'B91C1C':'1E293B'})],rowSpan:nF,borders:cellBorder,shading:{type:ShadingType.CLEAR,fill:'EEF2F7',color:'auto'},verticalAlign:'center'}));
+        }
+        cells.push(BCell(f.label,{bold:true,color:'0D9488',fill:'F0FDFA',size:16}));
+        cells.push(BCell(txt,{fill:'F0FDFA'}));
+        rows.push(new TableRow({children:cells}));
+      });
+    });
+    return new Table({rows, width:{size:100, type:WidthType.PERCENTAGE}});
+  }
+
+  const children = [];
+  children.push(new Paragraph({alignment:AlignmentType.CENTER, children:[new TextRun({text:`ΠΡΟΓΡΑΜΜΑ ΥΠΗΡΕΣΙΩΝ — ${GREEK_MONTHS[state.month]} ${state.year}`, bold:true, size:32, color:'7C3AED'})]}));
+  children.push(new Paragraph({children:[new TextRun({text:''})]}));
+
+  children.push(new Paragraph({children:[new TextRun({text:'ΠΙΝΑΚΑΣ ΑΣΠΙΣ', bold:true, size:24, color:'2563EB'})]}));
+  children.push(makeBuiltInTable('ASPIS', false));
+  children.push(new Paragraph({children:[new TextRun({text:''})]}));
+
+  children.push(new Paragraph({children:[new TextRun({text:'ΠΙΝΑΚΑΣ ΚΕΝΤΑΥΡΟΣ', bold:true, size:24, color:'059669'})]}));
+  children.push(makeBuiltInTable('CENTAURUS', true));
+  children.push(new Paragraph({children:[new TextRun({text:''})]}));
+
+  state.customTables.forEach(tbl=>{
+    if (!tbl.enabled) return;
+    children.push(new Paragraph({children:[new TextRun({text:tbl.name, bold:true, size:24, color:'14B8A6'})]}));
+    children.push(makeCustomTable(tbl));
+    children.push(new Paragraph({children:[new TextRun({text:''})]}));
+  });
+
+  const doc = new Document({sections:[{properties:{}, children}]});
+  const blob = await Packer.toBlob(doc);
+  downloadBlob(blob, `ΠΡΟΓΡΑΜΜΑ_${pad2(state.month)}-${state.year}.docx`);
+  setStatus('Έτοιμο'); toast('Εξήχθη Word','success');
+}
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+}
+
+/* ==================== INIT ==================== */
+document.getElementById('btnExportExcel').addEventListener('click', exportExcel);
+document.getElementById('btnExportWord').addEventListener('click', exportWord);
+
+(function init(){
+  loadFromLocal();
+  if (!state.year || !state.month){ state.year = 2026; state.month = 10; }
+  document.getElementById('year').value = state.year;
+  document.getElementById('month').value = state.month;
+  refreshDays();
+  const bd = document.getElementById('blockDate');
+  if (bd && !bd.value) bd.value = state.monthStartISO;
+  render();
+})();
+</script>
+</body>
+</html>
