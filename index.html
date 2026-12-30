@@ -334,6 +334,7 @@ td.role-custom{color:#0d9488;background:linear-gradient(90deg,#f0fdfa,#f8fafc)}
       <label>Έτος <input type="number" id="year" value="2026" min="2024" max="2035"></label>
       <label>Μήνας <input type="number" id="month" value="10" min="1" max="12"></label>
       <button class="btn btn-green" id="btnGenerate">⚙ Δημιουργία</button>
+      <button class="btn btn-orange" id="btnImprove">✨ Έξυπνη Ανακατανομή</button>
       <button class="btn btn-blue" id="btnExportExcel">📊 Export Excel</button>
       <button class="btn btn-purple" id="btnExportWord">📝 Export Word</button>
       <span class="status-badge" id="statusBadge">Έτοιμο</span>
@@ -371,10 +372,11 @@ td.role-custom{color:#0d9488;background:linear-gradient(90deg,#f0fdfa,#f8fafc)}
 const GREEK_WEEKDAYS = ['Κυρ','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ'];
 const GREEK_MONTHS = ['','Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
 const CONSCRIPT_LABEL = 'ΟΠΛΙΤΗΣ ΘΗΤΕΙΑΣ';
+// Σειρά προτεραιότητας ανάθεσης: πρώτα Κένταυρος και μετά Ασπίδα.
 const BASE_ROLES = [
+  {table:'CENTAURUS', role:'DRIVER', section:'CENTAURUS', label:'ΟΔΗΓΟΣ'},
   {table:'ASPIS', role:'DRIVER', section:'ASPIS', label:'ΟΔΗΓΟΣ'},
-  {table:'ASPIS', role:'CO_DRIVER', section:'ASPIS', label:'ΣΥΝΟΔΗΓΟΣ'},
-  {table:'CENTAURUS', role:'DRIVER', section:'CENTAURUS', label:'ΟΔΗΓΟΣ'}
+  {table:'ASPIS', role:'CO_DRIVER', section:'ASPIS', label:'ΣΥΝΟΔΗΓΟΣ'}
 ];
 
 /* ==================== STATE ==================== */
@@ -609,113 +611,160 @@ document.getElementById('btnSaveGlobalRules').addEventListener('click', saveGlob
 async function parseProgram(arrayBuffer, rules = state.globalBlockRules, targetDate = {month:state.month, year:state.year}){
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(arrayBuffer);
-  const worksheet = wb.worksheets.find(sh => stripAccents(sh.name).includes('προγραμμα')) || wb.worksheets[0];
-  if (!worksheet) throw new Error('Δεν βρέθηκε φύλλο προγράμματος στο Excel.');
-
-  const maxRows = worksheet.rowCount || 0;
-  const maxCols = worksheet.columnCount || 0;
-  const rows = [];
-  for (let r=1; r<=maxRows; r++){
-    const row = worksheet.getRow(r);
-    rows.push(Array.from({length:maxCols}, (_,c)=>excelValueToText(row.getCell(c+1).value)));
-  }
 
   const month = Number(targetDate?.month);
   const year = Number(targetDate?.year);
   if (!Number.isInteger(month) || month<1 || month>12 || !Number.isInteger(year) || year<1900 || year>9999)
     throw new Error('Συμπλήρωσε έγκυρο μήνα και έτος πριν από την εισαγωγή.');
 
-  let headerRow = -1;
-  let dayCols = {};
+  const monthSheetNames = {
+    1:['ΙΑΝΟΥΑΡΙΟΣ','ΙΑΝΟΥΑΡΙΟΥ'], 2:['ΦΕΒΡΟΥΑΡΙΟΣ','ΦΕΒΡΟΥΑΡΙΟΥ'],
+    3:['ΜΑΡΤΙΟΣ','ΜΑΡΤΙΟΥ'], 4:['ΑΠΡΙΛΙΟΣ','ΑΠΡΙΛΙΟΥ'],
+    5:['ΜΑΙΟΣ','ΜΑΪΟΣ','ΜΑΪΟΥ'], 6:['ΙΟΥΝΙΟΣ','ΙΟΥΝΙΟΥ'],
+    7:['ΙΟΥΛΙΟΣ','ΙΟΥΛΙΟΥ'], 8:['ΑΥΓΟΥΣΤΟΣ','ΑΥΓΟΥΣΤΟΥ'],
+    9:['ΣΕΠΤΕΜΒΡΙΟΣ','ΣΕΠΤΕΜΒΡΙΟΥ'], 10:['ΟΚΤΩΒΡΙΟΣ','ΟΚΤΩΒΡΙΟΥ'],
+    11:['ΝΟΕΜΒΡΙΟΣ','ΝΟΕΜΒΡΙΟΥ'], 12:['ΔΕΚΕΜΒΡΙΟΣ','ΔΕΚΕΜΒΡΙΟΥ']
+  };
+  const wantedNames = (monthSheetNames[month] || []).map(x=>stripAccents(x).replace(/\s+/g,''));
+  const worksheet = wb.worksheets.find(sh=>wantedNames.includes(stripAccents(sh.name).trim().replace(/\s+/g,'')));
+  if (!worksheet){
+    const available = wb.worksheets.map(sh=>sh.name).join(', ');
+    throw new Error(`Δεν βρέθηκε φύλλο για ${GREEK_MONTHS[month]}. Διαθέσιμα φύλλα: ${available || 'κανένα'}. Δεν θα χρησιμοποιηθεί άλλος μήνας.`);
+  }
+
+  const maxRows = worksheet.rowCount || 0;
+  const maxCols = worksheet.columnCount || 0;
   const daysInMonth = new Date(year, month, 0).getDate();
   const parseHeaderDay = value => {
     if (value instanceof Date && !Number.isNaN(value.getTime())) return value.getDate();
-    if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 31) return value;
-    const text = stripAccents(excelValueToText(value).trim()).toUpperCase();
-    if (!text) return null;
-    if (/^\d{1,2}$/.test(text)){
-      const day = parseInt(text, 10);
-      return day >= 1 && day <= 31 ? day : null;
+    if (typeof value === 'number' && Number.isInteger(value) && value>=1 && value<=daysInMonth) return value;
+    const raw = excelValueToText(value).trim();
+    if (!raw) return null;
+    if (/^\d{1,2}$/.test(raw)){
+      const day = parseInt(raw,10);
+      return day>=1 && day<=daysInMonth ? day : null;
     }
-    const hasWeekday = ['ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ','ΚΥΡ'].some(day => text.includes(day));
-    const hasDate = /^\s*\d{1,2}\s*[./-]\s*\d{1,2}(?:\s*[./-]\s*(?:\d{2}|\d{4}))?\s*$/.test(text);
+    const text = stripAccents(raw).toUpperCase();
+    const hasWeekday = ['ΔΕ','ΤΡ','ΤΕ','ΠΕ','ΠΑ','ΣΑ','ΚΥΡ','ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ'].some(x=>text===x || text.startsWith(x+' '));
+    const hasDate = /^\s*\d{1,2}\s*[./-]\s*\d{1,2}(?:\s*[./-]\s*(?:\d{2}|\d{4}))?\s*$/.test(raw);
     if (!hasWeekday && !hasDate) return null;
-    const match = text.match(/\d{1,2}/);
-    if (!match) return null;
-    const day = parseInt(match[0], 10);
-    return day >= 1 && day <= 31 ? day : null;
+    const m = raw.match(/\d{1,2}/);
+    if (!m) return null;
+    const day = parseInt(m[0],10);
+    return day>=1 && day<=daysInMonth ? day : null;
   };
-  for (let r=0; r<Math.min(rows.length,25); r++){
+
+  let dateRow = -1, dayCols = {};
+  for (let r=1; r<=Math.min(maxRows,30); r++){
     const found = {};
-    for (let c=3; c<maxCols; c++){
-      const headerValue = worksheet.getRow(r+1).getCell(c+1).value;
-      const parsedDay = parseHeaderDay(headerValue);
-      if (parsedDay !== null) found[c] = parsedDay;
+    for (let c=1; c<=maxCols; c++){
+      const d = parseHeaderDay(worksheet.getRow(r).getCell(c).value);
+      if (d!==null) found[c-1]=d;
     }
-    if (new Set(Object.values(found)).size >= Math.min(20, daysInMonth)){
-      headerRow=r; dayCols=found; break;
+    const uniqueDays = new Set(Object.values(found));
+    if (uniqueDays.size >= Math.min(20,daysInMonth)){
+      dateRow=r; dayCols=found; break;
     }
   }
-  if (headerRow<0) throw new Error('Δεν βρέθηκαν οι επικεφαλίδες ημερών. Χρειάζονται τουλάχιστον 20 ημέρες από τη στήλη D και μετά.');
+  if (dateRow<0) throw new Error(`Στο φύλλο ${worksheet.name} δεν βρέθηκε γραμμή ημερών για ${GREEK_MONTHS[month]} (${daysInMonth} ημέρες).`);
+
+  // Οι μήνες δεν έχουν ενιαία διάταξη: εντοπίζουμε τις ετικέτες στη γραμμή
+  // ακριβώς πριν ή μετά τις ημερομηνίες, αντί να υποθέτουμε σταθερές στήλες.
+  const headerCandidates = [dateRow-1,dateRow+1].filter(r=>r>=1 && r<=maxRows);
+  let headerRow = -1, headerMap = {};
+  for (const r of headerCandidates){
+    const map = {};
+    for (let c=1;c<=maxCols;c++){
+      const v = stripAccents(excelValueToText(worksheet.getRow(r).getCell(c).value).trim()).toUpperCase();
+      if (v) map[c-1]=v;
+    }
+    const vals = Object.values(map);
+    if (vals.some(v=>v.includes('ΒΑΘΜΟΣ')) && vals.some(v=>v.includes('ΟΝΟΜΑ') || v.includes('ΕΠΩΝΥΜΟ'))){
+      headerRow=r; headerMap=map; break;
+    }
+  }
+
+  const findHeaderCol = patterns => {
+    for (const [c,v] of Object.entries(headerMap)) if (patterns.some(p=>v.includes(p))) return Number(c);
+    return -1;
+  };
+  let rankCol = findHeaderCol(['ΒΑΘΜΟΣ','RANK']);
+  let surnameCol = findHeaderCol(['ΕΠΩΝΥΜΟ','SURNAME']);
+  let nameCol = findHeaderCol(['ΟΝΟΜΑΤΕΠΩΝΥΜΟ','FULL NAME','ΟΝΟΜΑ','NAME']);
+  const fullNameCol = nameCol>=0 && (headerMap[nameCol].includes('ΟΝΟΜΑΤΕΠΩΝΥΜΟ') || headerMap[nameCol].includes('FULL NAME'));
+  if (rankCol<0) rankCol = headerRow>=0 ? (Object.keys(headerMap).length ? Math.min(...Object.keys(headerMap).map(Number)) : 0) : 0;
+  if (surnameCol<0 && !fullNameCol) surnameCol = headerRow>=0 ? rankCol+1 : 1;
+  if (nameCol<0 && !fullNameCol) nameCol = headerRow>=0 ? rankCol+2 : 2;
+  if (headerRow<0){ rankCol=0; surnameCol=1; nameCol=2; }
+  const dataStart = Math.max(dateRow,headerRow)+1;
+
+  const splitFullName = full => {
+    const clean = String(full||'').trim().replace(/\s+/g,' ');
+    if (!clean) return {surname:'',name:''};
+    const normalized = stripAccents(clean).toUpperCase();
+    // Αν έχει ήδη εισαχθεί το αρχείο προσωπικού, χρησιμοποίησε την ακριβή
+    // αντιστοίχιση για σύνθετα επώνυμα.
+    const known = state.people.find(p=>{
+      const a = stripAccents(`${p.surname||''} ${p.name||''}`).toUpperCase().replace(/\s+/g,' ').trim();
+      return a===normalized;
+    });
+    if (known) return {surname:known.surname,name:known.name};
+    const parts = clean.split(/\s+/);
+    return {surname:parts.shift(),name:parts.join(' ')};
+  };
 
   const people = [];
-  for (let r=headerRow+1; r<=maxRows; r++){
+  for (let r=dataStart; r<=maxRows; r++){
     const row = worksheet.getRow(r);
-    const rank = excelValueToText(row.getCell(1).value).trim();
-    const surname = excelValueToText(row.getCell(2).value).trim();
-    const name = excelValueToText(row.getCell(3).value).trim();
-    if (rank.startsWith('⚠') || rank.startsWith('▶')) continue;
+    const rank = excelValueToText(row.getCell(rankCol+1).value).trim();
+    let surname='', name='';
+    if (fullNameCol){
+      const split = splitFullName(excelValueToText(row.getCell(nameCol+1).value));
+      surname=split.surname; name=split.name;
+    } else {
+      surname=excelValueToText(row.getCell(surnameCol+1).value).trim();
+      name=excelValueToText(row.getCell(nameCol+1).value).trim();
+    }
     if (!surname || !name) continue;
-    const surnameHeader = stripAccents(surname).toUpperCase();
-    const nameHeader = stripAccents(name).toUpperCase();
-    if (['ΕΠΩΝΥΜΟ','SURNAME'].includes(surnameHeader) || ['ΟΝΟΜΑ','NAME'].includes(nameHeader)) continue;
+    const rankNorm = stripAccents(rank).toUpperCase();
+    const surnameNorm = stripAccents(surname).toUpperCase();
+    const nameNorm = stripAccents(name).toUpperCase();
+    if (['ΒΑΘΜΟΣ','RANK','Α/Α'].includes(rankNorm) || ['ΕΠΩΝΥΜΟ','SURNAME'].includes(surnameNorm) || ['ΟΝΟΜΑ','NAME','ΟΝΟΜΑΤΕΠΩΝΥΜΟ'].includes(nameNorm)) continue;
+    if (/^\d+$/.test(surname) || /^(1Η|2Η|3Η|4Η)\s+ΙΛΗ$/.test(surnameNorm)) continue;
 
     const person = {rank,surname,name,services:new Set(),blocked:new Set(),details:{},hints:new Set()};
     for (const [cStr,dnum] of Object.entries(dayCols)){
-      const cell = row.getCell(parseInt(cStr,10)+1);
+      const cell = row.getCell(Number(cStr)+1);
       const cellText = excelValueToText(cell.value).trim();
-      const hasText = cellText !== '';
-      const fillRGB = getCellFillColor(cell, wb);
-      const dayNum = parseInt(dnum,10);
-
-      const isRuleBlocked = cellMatchesGlobalBlockRule({value:cell.value}, fillRGB, rules);
+      const hasText = cellText!=='';
+      const fillRGB = getCellFillColor(cell,wb);
+      const dayNum = Number(dnum);
+      const isRuleBlocked = cellMatchesGlobalBlockRule({value:cell.value},fillRGB,rules);
       const isRed = fillRGB && isRedRGB(fillRGB);
       const hasSigFill = fillRGB && isSignificantFill(fillRGB);
-      const isColorBlock = isRed || isRuleBlocked || hasSigFill;
-
-      // Κείμενο ΜΟΝΟ (χωρίς χρώμα/κανόνα) → υπάρχουσα υπηρεσία (μπλοκάρει D-1/D/D+1)
+      const isColorBlock = !!(isRed || isRuleBlocked || hasSigFill);
       if (hasText && !isColorBlock) person.services.add(dayNum);
       if (hasText && /κεντ|centaur/i.test(cellText)) person.hints.add(dayNum);
-      // Χρώμα/κανόνας → μπλοκάρισμα ΜΟΝΟ εκείνη την ημέρα
       if (isColorBlock) person.blocked.add(dayNum);
-
-      if (hasText || isColorBlock){
-        person.details[dayNum] = {
-          text: cellText,
-          fill: fillRGB || null,
-          blocked: !!isColorBlock,
-          rule: !!isColorBlock
-        };
-      }
+      if (hasText || isColorBlock) person.details[dayNum]={text:cellText,fill:fillRGB||null,blocked:isColorBlock,rule:isColorBlock};
     }
     people.push(person);
   }
 
   const mergedMap = new Map();
   for (const person of people){
-    const key = personKey(person.surname, person.name);
-    const ex = mergedMap.get(key);
+    const key=personKey(person.surname,person.name);
+    const ex=mergedMap.get(key);
     if (ex){
       person.services.forEach(d=>ex.services.add(d));
       person.blocked.forEach(d=>ex.blocked.add(d));
       person.hints.forEach(d=>ex.hints.add(d));
-      Object.assign(ex.details, person.details);
-    } else mergedMap.set(key, person);
+      Object.assign(ex.details,person.details);
+    } else mergedMap.set(key,person);
   }
-  if (!mergedMap.size) throw new Error('Δεν βρέθηκαν εγγραφές προσωπικού.');
-  return {month,year,people:[...mergedMap.values()],sections:[]};
+  if (!mergedMap.size) throw new Error(`Δεν βρέθηκαν εγγραφές προσωπικού στο φύλλο ${worksheet.name}.`);
+  return {month,year,worksheetName:worksheet.name,people:[...mergedMap.values()],sections:[]};
 }
-
 /* ==================== STAFF EXCEL PARSER ==================== */
 function parseStaff(arrayBuffer){
   const wb = XLSX.read(arrayBuffer, {type:'array'});
@@ -778,16 +827,32 @@ function gridPersonOnDate(pid, dateISO){
   return false;
 }
 function isPersonAvailable(pid, dateISO){
-  if (isBlocked(pid, dateISO)) return false;
-  for (let delta=-1; delta<=1; delta++){
+  if (isBlocked(pid, dateISO) || isOccupiedExisting(pid, dateISO)) return false;
+  if (gridPersonOnDate(pid, dateISO)) return false;
+  for (const delta of [-1, 1]){
     const d = addDaysISO(dateISO, delta);
     if (d < state.monthStartISO || d > state.monthEndISO) continue;
-    if (isOccupiedExisting(pid, d)) return false;
-    if (gridPersonOnDate(pid, d)) return false;
+    if (isOccupiedExisting(pid, d) || gridPersonOnDate(pid, d)) return false;
   }
   return true;
 }
 
+// mode 0: όλοι οι κανόνες κανονικά.
+// mode 2: έσχατη λύση — επιτρέπει συνεχόμενες αναθέσεις του προγράμματος,
+// αλλά ποτέ σύγκρουση με υπηρεσία/κείμενο του αρχικού Excel.
+function isPersonAvailableForImprovement(pid, dateISO, mode=0){
+  // Η υπηρεσία/κείμενο του αρχικού Excel μπλοκάρει πάντα D-1/D/D+1.
+  // Η τελευταία βαθμίδα (mode 2) χαλαρώνει ΜΟΝΟ τις συνεχόμενες
+  // αναθέσεις που δημιουργεί το πρόγραμμα, ποτέ τους κανόνες του Excel.
+  if (isBlocked(pid,dateISO) || isOccupiedExisting(pid,dateISO) || gridPersonOnDate(pid,dateISO)) return false;
+  for (const delta of [-1,1]){
+    const d=addDaysISO(dateISO,delta);
+    if (d<state.monthStartISO || d>state.monthEndISO) continue;
+    if (isOccupiedExisting(pid,d)) return false;
+    if (mode<2 && gridPersonOnDate(pid,d)) return false;
+  }
+  return true;
+}
 function isEligibleForSlot(p, slot){
   if (p.excluded) return false;
   if (slot.table === 'ASPIS') return true;
@@ -822,10 +887,11 @@ function getAllSlots(){
   return slots;
 }
 
-function pickForSlot(slot, dateISO){
+function pickForSlot(slot, dateISO, availabilityMode=0){
   const n = state.people.length;
   if (n === 0) return null;
   const tableId = slot.table;
+  // Μεγαλύτερο rank_order = χαμηλότερα στη λίστα Excel = νεότεροι σε βαθμό.
   const ordered = [...state.people].sort((a,b)=>(b.rank_order||0)-(a.rank_order||0));
   const lastPid = state.rotationPointers[tableId];
   let startIdx = 0;
@@ -837,7 +903,7 @@ function pickForSlot(slot, dateISO){
     const idx = (startIdx + i) % n;
     const p = ordered[idx];
     if (!isEligibleForSlot(p, slot)) continue;
-    if (!isPersonAvailable(p.id, dateISO)) continue;
+    if (!isPersonAvailableForImprovement(p.id, dateISO, availabilityMode)) continue;
     state.rotationPointers[tableId] = p.id;
     return p;
   }
@@ -882,27 +948,169 @@ function validateAssignmentsAgainstDetails(){
 }
 
 function generateSchedule(){
-  if (state.people.length===0){ toast('Δεν υπάρχει προσωπικό','error'); return; }
-  state.grid = {};
-  state.rotationPointers = {};
-  const slots = getAllSlots();
+  if (state.people.length===0){toast('Δεν υπάρχει προσωπικό','error');return;}
+  state.grid={};
+  state.rotationPointers={};
+  const slots=getAllSlots().slice().sort((a,b)=>slotPriority(a.table)-slotPriority(b.table));
   for (const day of state.dayList){
     for (const slot of slots){
-      const picked = pickForSlot(slot, day.dateISO);
-      if (picked){
-        state.grid[`${day.dateISO}|${slot.table}|${slot.role}`] = picked.id;
-      }
+      const key=`${day.dateISO}|${slot.table}|${slot.role}`;
+      let picked=pickForSlot(slot,day.dateISO,0);
+      if (!picked) picked=tryReallocateForSlot(slot,day.dateISO,0);
+      if (picked) state.grid[key]=picked.id;
     }
-    state.grid[`${day.dateISO}|CENTAURUS|CO_DRIVER`] = null;
+    state.grid[`${day.dateISO}|CENTAURUS|CO_DRIVER`]=null;
   }
-  const removedInvalid = removeInvalidExistingAssignments();
-  const removedByDetails = validateAssignmentsAgainstDetails();
-  state.isGenerated = true;
-  if (removedInvalid || removedByDetails) {
-    toast(`Αφαιρέθηκαν ${removedInvalid + removedByDetails} μη επιτρεπτές αναθέσεις λόγω αρχικού Excel.`, 'error');
-  }
+  const removedInvalid=removeInvalidExistingAssignments();
+  const removedByDetails=validateAssignmentsAgainstDetails();
+  state.isGenerated=true;
+  if (removedInvalid || removedByDetails)
+    toast(`Αφαιρέθηκαν ${removedInvalid+removedByDetails} μη επιτρεπτές αναθέσεις λόγω αρχικού Excel.`,'error');
+}
+// Προσπαθεί να αποφύγει συνεχόμενες ημέρες με ανακατανομή ήδη τοποθετημένων ατόμων.
+// Αν ο υποψήφιος είναι ήδη τοποθετημένος την προηγούμενη/επόμενη ημέρα,
+// μεταφέρει εκείνη την ανάθεση σε άλλο επιλέξιμο και διαθέσιμο άτομο.
+function slotPriority(table){
+  return table==='CENTAURUS' ? 0 : table==='ASPIS' ? 1 : 2;
 }
 
+function tryReallocateForSlot(slot,dateISO,availabilityMode=0){
+  const n=state.people.length;
+  if (!n || availabilityMode>=2) return null;
+  const ordered=[...state.people].sort((a,b)=>(b.rank_order||0)-(a.rank_order||0));
+  const tableId=slot.table;
+  const lastPid=state.rotationPointers[tableId];
+  let startIdx=0;
+  if (lastPid){
+    const lastIdx=ordered.findIndex(p=>p.id===lastPid);
+    if (lastIdx>=0) startIdx=(lastIdx+1)%n;
+  }
+  const allSlots=getAllSlots();
+  const slotForKey=key=>{
+    const [,table,role]=key.split('|');
+    return allSlots.find(x=>x.table===table && String(x.role)===String(role));
+  };
+
+  for (let i=0;i<n;i++){
+    const candidate=ordered[(startIdx+i)%n];
+    if (!isEligibleForSlot(candidate,slot) || candidate.excluded) continue;
+    if (isBlocked(candidate.id,dateISO) || isOccupiedExisting(candidate.id,dateISO)) continue;
+
+    const sameDayKeys=Object.entries(state.grid)
+      .filter(([key,pid])=>pid===candidate.id && key.startsWith(dateISO+'|') && !key.endsWith('|RESERVES'))
+      .map(([key])=>key);
+    // Μπορούμε να μετακινήσουμε μόνο ανάθεση χαμηλότερης προτεραιότητας.
+    if (sameDayKeys.some(key=>{
+      const occupiedSlot=slotForKey(key);
+      return !occupiedSlot || slotPriority(occupiedSlot.table)<=slotPriority(slot.table);
+    })) continue;
+
+    const neighborKeys=[];
+    for (const delta of [-1,1]){
+      const d=addDaysISO(dateISO,delta);
+      if (d<state.monthStartISO || d>state.monthEndISO) continue;
+      for (const [key,pid] of Object.entries(state.grid)){
+        if (pid===candidate.id && key.startsWith(d+'|') && !key.endsWith('|RESERVES')) neighborKeys.push(key);
+      }
+    }
+
+    // Δεν παρακάμπτουμε ποτέ υπηρεσία του αρχικού Excel στις γειτονικές ημέρες.
+    let adjacentExcelService=false;
+    for (const delta of [-1,1]){
+      const d=addDaysISO(dateISO,delta);
+      if (d<state.monthStartISO || d>state.monthEndISO) continue;
+      if (isOccupiedExisting(candidate.id,d)){adjacentExcelService=true;break;}
+    }
+    if (adjacentExcelService) continue;
+
+    const displacedKeys=[...new Set([...sameDayKeys,...neighborKeys])];
+    if (!displacedKeys.length) continue;
+    const original=new Map(displacedKeys.map(key=>[key,state.grid[key]]));
+    const originalPointers={...state.rotationPointers};
+    let possible=true;
+
+    for (const displacedKey of displacedKeys){
+      const displacedSlot=slotForKey(displacedKey);
+      const [displacedDate]=displacedKey.split('|');
+      if (!displacedSlot){possible=false;break;}
+      let replacement=null;
+      const replacementLast=state.rotationPointers[displacedSlot.table];
+      let replacementStart=0;
+      if (replacementLast){
+        const ix=ordered.findIndex(p=>p.id===replacementLast);
+        if (ix>=0) replacementStart=(ix+1)%n;
+      }
+      for (let j=0;j<n;j++){
+        const person=ordered[(replacementStart+j)%n];
+        if (person.id===candidate.id || !isEligibleForSlot(person,displacedSlot)) continue;
+        if (isPersonAvailable(person.id,displacedDate)){replacement=person;break;}
+      }
+      if (!replacement){possible=false;break;}
+      state.grid[displacedKey]=replacement.id;
+      state.rotationPointers[displacedSlot.table]=replacement.id;
+    }
+
+    if (possible){
+      state.rotationPointers[tableId]=candidate.id;
+      return candidate;
+    }
+    for (const [key,originalPid] of original) state.grid[key]=originalPid;
+    state.rotationPointers=originalPointers;
+  }
+  return null;
+}
+// Συμπληρώνει κενές θέσεις και, όπου χρειάζεται, ανακατανέμει υπάρχουσες
+// αναθέσεις ώστε να μην υπηρετεί το ίδιο άτομο συνεχόμενες ημέρες όταν
+// υπάρχει άλλος επιλέξιμος και διαθέσιμος αντικαταστάτης.
+function improveSchedule(){
+  if (!state.isGenerated){toast('Πρώτα πάτησε Δημιουργία για να παραχθεί το πρόγραμμα.','error');return;}
+  if (!state.people.length){toast('Δεν υπάρχει προσωπικό.','error');return;}
+
+  const slots=getAllSlots().slice().sort((a,b)=>slotPriority(a.table)-slotPriority(b.table));
+  let filled=0,reallocated=0,consecutive=0;
+
+  // 1η φάση: αυστηρή τήρηση D-1/D/D+1 και ανακατανομή
+  // αναθέσεων της ίδιας ή γειτονικής ημέρας όπου υπάρχει αντικαταστάτης.
+  for (const day of state.dayList){
+    for (const slot of slots){
+      const key=`${day.dateISO}|${slot.table}|${slot.role}`;
+      if (state.grid[key]) continue;
+      let picked=pickForSlot(slot,day.dateISO,0);
+      if (!picked){
+        picked=tryReallocateForSlot(slot,day.dateISO,0);
+        if (picked) reallocated++;
+      }
+      if (!picked) continue;
+      state.grid[key]=picked.id;
+      filled++;
+    }
+  }
+
+  // 2η φάση: έσχατη λύση. Επιτρέπεται συνεχόμενη ανάθεση από το πρόγραμμα,
+  // αλλά εξακολουθούν να ισχύουν όλα τα μπλοκαρίσματα του αρχικού Excel.
+  for (const day of state.dayList){
+    for (const slot of slots){
+      const key=`${day.dateISO}|${slot.table}|${slot.role}`;
+      if (state.grid[key]) continue;
+      const picked=pickForSlot(slot,day.dateISO,2);
+      if (!picked) continue;
+      state.grid[key]=picked.id;
+      filled++;
+      consecutive++;
+    }
+  }
+
+  saveToLocal();
+  render();
+  const stillMissing=state.dayList.reduce((total,day)=>
+    total+slots.filter(slot=>!state.grid[`${day.dateISO}|${slot.table}|${slot.role}`]).length,0);
+  setStatus(`Βελτίωση: +${filled} · Κενά ${stillMissing}`);
+  if (filled){
+    toast(`Συμπληρώθηκαν ${filled} θέσεις. Ανακατανομές: ${reallocated}. Συνεχόμενες αναθέσεις (έσχατη λύση): ${consecutive}.`,'success');
+  } else {
+    toast('Δεν βρέθηκαν επιπλέον διαθέσιμα άτομα για τις κενές θέσεις.','info');
+  }
+}
 function computeReserves(dateISO){
   const assigned = new Set();
   for (const k of Object.keys(state.grid)){
@@ -1657,6 +1865,8 @@ document.getElementById('btnGenerate').addEventListener('click', ()=>{
   toast(`Πρόγραμμα ${GREEK_MONTHS[state.month]} ${state.year} έτοιμο (${state.people.length} άτομα)`, 'success');
 });
 
+document.getElementById('btnImprove').addEventListener('click', improveSchedule);
+
 function changeScheduleDate(){
   const year = Number(document.getElementById('year').value);
   const month = Number(document.getElementById('month').value);
@@ -1865,7 +2075,9 @@ async function exportWord(){
   const removedByDetails = validateAssignmentsAgainstDetails();
   if (removedInvalid || removedByDetails){ saveToLocal(); renderTables(); toast(`Πριν την εξαγωγή αφαιρέθηκαν ${removedInvalid + removedByDetails} μη επιτρεπτές αναθέσεις.`, 'error'); }
   setStatus('Δημιουργία Word...');
+  try {
   const D = window.docx;
+  if (!D || !D.Packer || !D.Document) throw new Error('Δεν φορτώθηκε η βιβλιοθήκη DOCX.');
   const {Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, AlignmentType, HeadingLevel, WidthType, ShadingType, BorderStyle} = D;
   const cellBorder = {
     top:{style:BorderStyle.SINGLE, size:4, color:'CBD5E1'},
@@ -1958,8 +2170,33 @@ async function exportWord(){
 
   const doc = new Document({sections:[{properties:{}, children}]});
   const blob = await Packer.toBlob(doc);
+  if (!blob || blob.size < 500 || blob.type && !blob.type.includes('wordprocessingml')) throw new Error('Μη έγκυρο αρχείο DOCX.');
   downloadBlob(blob, `ΠΡΟΓΡΑΜΜΑ_${pad2(state.month)}-${state.year}.docx`);
   setStatus('Έτοιμο'); toast('Εξήχθη Word','success');
+  } catch (error) {
+    console.error('Word DOCX export failed; using compatible DOC fallback:', error);
+    try { exportWordCompatibleDoc(); }
+    catch (fallbackError) { console.error(fallbackError); setStatus('Σφάλμα Word'); toast('Αποτυχία εξαγωγής Word. Δοκίμασε ξανά με σύνδεση στο διαδίκτυο.', 'error'); }
+  }
+}
+
+function exportWordCompatibleDoc(){
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const cell = (value, header=false) => `<${header?'th':'td'}>${esc(value)}</${header?'th':'td'}>`;
+  let html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+  body{font-family:Arial,sans-serif;color:#1e293b;font-size:10pt}h1{text-align:center;color:#5b21b6;font-size:18pt}h2{margin-top:22px;color:#1d4ed8;font-size:14pt}table{border-collapse:collapse;width:100%;margin:8px 0 18px;table-layout:fixed}th{background:#334155;color:#fff}th,td{border:1px solid #94a3b8;padding:5px;text-align:center;vertical-align:middle;word-wrap:break-word}tr{page-break-inside:avoid}
+  </style></head><body>`;
+  html += `<h1>ΠΡΟΓΡΑΜΜΑ ΥΠΗΡΕΣΙΩΝ — ${esc(GREEK_MONTHS[state.month])} ${esc(state.year)}</h1>`;
+  function addTable(title, headers, rows){ html += `<h2>${esc(title)}</h2><table><thead><tr>${headers.map(x=>cell(x,true)).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>cell(x)).join('')}</tr>`).join('')}</tbody></table>`; }
+  for (const [table,title] of [['ASPIS','ΠΙΝΑΚΑΣ ΑΣΠΙΣ'],['CENTAURUS','ΠΙΝΑΚΑΣ ΚΕΝΤΑΥΡΟΣ']]) {
+    const rows=[]; state.dayList.forEach(day=>{ for(const role of ['CO_DRIVER','DRIVER']){ const pid=state.grid[`${day.dateISO}|${table}|${role}`]; const person=pid?formatPersonFull(findPerson(pid)):'—'; rows.push([day.displayDate,day.weekday,role==='CO_DRIVER'?'ΣΥΝΟΔΗΓΟΣ':'ΟΔΗΓΟΣ',table==='CENTAURUS'&&role==='CO_DRIVER'?CONSCRIPT_LABEL:person]); }});
+    addTable(title,['ΗΜΕΡΟΜΗΝΙΑ','ΗΜΕΡΑ','ΡΟΛΟΣ','ΣΤΟΙΧΕΙΑ'],rows);
+  }
+  for(const tbl of state.customTables){ if(!tbl.enabled) continue; const rows=[]; state.dayList.forEach(day=>tbl.fields.forEach(f=>{const pid=state.grid[`${day.dateISO}|CUSTOM_${tbl.id}|${f.id}`]; rows.push([day.displayDate,day.weekday,f.label,pid?formatPersonFull(findPerson(pid)):'—']);})); addTable(tbl.name,['ΗΜΕΡΟΜΗΝΙΑ','ΗΜΕΡΑ','ΡΟΛΟΣ','ΣΤΟΙΧΕΙΑ'],rows); }
+  html += '</body></html>';
+  const blob = new Blob(['\ufeff', html], {type:'application/msword'});
+  downloadBlob(blob, `ΠΡΟΓΡΑΜΜΑ_${pad2(state.month)}-${state.year}.doc`);
+  setStatus('Έτοιμο'); toast('Εξήχθη συμβατό αρχείο Word (.doc)','success');
 }
 
 function downloadBlob(blob, filename){
@@ -1967,7 +2204,7 @@ function downloadBlob(blob, filename){
   const a = document.createElement('a');
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click();
-  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+  setTimeout(()=>{ if (a.parentNode) document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
 }
 
 /* ==================== INIT ==================== */
